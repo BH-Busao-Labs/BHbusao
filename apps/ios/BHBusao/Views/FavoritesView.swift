@@ -11,7 +11,7 @@ struct FavoritesView: View {
             .navigationTitle("Favoritos")
             .overlay {
                 if store.favorites.isEmpty {
-                    ContentUnavailableView("Nenhum favorito", systemImage: "star", description: Text("Marque linhas, paradas ou veículos como favoritos."))
+                    EmptyStateView(title: "Nenhum favorito", systemImage: "star", description: "Marque linhas, paradas ou veículos como favoritos.")
                 }
             }
         }

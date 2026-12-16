@@ -56,10 +56,12 @@ jobs:
       - name: Instrumented tests on emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
-          arch: x86_64
+          api-level: 29
+          arch: x86
           target: default
+          profile: pixel_2
           disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
           script: |
             cd apps/android
             gradle connectedDebugAndroidTest --no-daemon

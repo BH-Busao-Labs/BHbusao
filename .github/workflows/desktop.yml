@@ -26,15 +26,21 @@ jobs:
         continue-on-error: true
       - name: Verify Linux packages
         run: |
-          set -e
+          set -euo pipefail
+          shopt -s nullglob
           ls -la apps/desktop/dist
-          for d in apps/desktop/dist/*.deb; do
+          debs=(apps/desktop/dist/*.deb)
+          appimages=(apps/desktop/dist/*.AppImage)
+          rpms=(apps/desktop/dist/*.rpm)
+          test ${#appimages[@]} -ge 1
+          for d in "${debs[@]}"; do
             echo "== $d"
             dpkg-deb -f "$d" Package Version Architecture Maintainer
             dpkg-deb -c "$d" | grep -m2 -E "usr/share/applications|/opt/" || true
           done
-          for a in apps/desktop/dist/*.AppImage; do echo "== $a"; file "$a"; done
-          for r in apps/desktop/dist/*.rpm; do echo "== $r"; rpm -qip "$r" 2>/dev/null | head -6 || file "$r"; done
+          for a in "${appimages[@]}"; do echo "== $a"; file "$a"; done
+          for r in "${rpms[@]}"; do echo "== $r"; rpm -qip "$r" 2>/dev/null | head -6 || file "$r"; done
+          echo "deb=${#debs[@]} appimage=${#appimages[@]} rpm=${#rpms[@]}"
       - name: Smoke-run AppImage x64
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb
@@ -73,11 +79,16 @@ jobs:
           $exe = Get-ChildItem apps/desktop/dist/*.exe | Where-Object { $_.Name -like '*x64*' } | Select-Object -First 1
           if (-not $exe) { $exe = Get-ChildItem apps/desktop/dist/*.exe | Select-Object -First 1 }
           Write-Host "Installer: $($exe.FullName)"
-          Start-Process -FilePath $exe.FullName -ArgumentList '/S' -Wait
-          $dir = Join-Path $env:LOCALAPPDATA 'Programs\BH Busão'
-          if (-not (Test-Path $dir)) { throw "Install directory not found: $dir" }
-          Get-ChildItem $dir | Select-Object Name, Length
-          $uninstaller = Get-ChildItem $dir -Filter 'Uninstall*.exe' | Select-Object -First 1
+          $p = Start-Process -FilePath $exe.FullName -ArgumentList '/S' -Wait -PassThru
+          Write-Host "Installer exit: $($p.ExitCode)"
+          Start-Sleep -Seconds 15
+          $roots = @("$env:LOCALAPPDATA\Programs", $env:ProgramFiles)
+          foreach ($r in $roots) { if (Test-Path $r) { Get-ChildItem $r -Directory | Select-Object FullName } }
+          $found = Get-ChildItem -Path $roots -Recurse -Filter '*.exe' -ErrorAction SilentlyContinue |
+            Where-Object { $_.Name -like 'BH Bus*' -and $_.Name -notlike 'Uninstall*' } | Select-Object -First 1
+          if (-not $found) { throw "Installed executable not found after silent install" }
+          Write-Host "Installed: $($found.FullName) ($($found.Length) bytes)"
+          $uninstaller = Get-ChildItem $found.Directory -Filter 'Uninstall*.exe' | Select-Object -First 1
           if ($uninstaller) { Start-Process -FilePath $uninstaller.FullName -ArgumentList '/S' -Wait }
       - uses: actions/upload-artifact@v4
         with:

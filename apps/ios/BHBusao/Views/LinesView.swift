@@ -16,11 +16,7 @@ struct LinesView: View {
             .navigationTitle("Linhas")
             .overlay {
                 if store.lines.isEmpty {
-                    ContentUnavailableView(
-                        "Tabela de linhas não sincronizada",
-                        systemImage: "wifi.slash",
-                        description: Text("Conecte-se para sincronizar os dados oficiais da PBH.")
-                    )
+                    EmptyStateView(title: "Tabela de linhas não sincronizada", systemImage: "wifi.slash", description: "Conecte-se para sincronizar os dados oficiais da PBH.")
                 }
             }
         }

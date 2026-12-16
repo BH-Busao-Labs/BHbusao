@@ -20,7 +20,7 @@ struct VehiclesView: View {
             .navigationTitle("Veículos")
             .overlay {
                 if store.vehicles.isEmpty {
-                    ContentUnavailableView("Sem veículos", systemImage: "bus", description: Text("Nenhuma posição disponível no momento."))
+                    EmptyStateView(title: "Sem veículos", systemImage: "bus", description: "Nenhuma posição disponível no momento.")
                 }
             }
             .refreshable { await store.refresh() }
