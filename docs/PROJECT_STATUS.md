@@ -20,7 +20,7 @@ Atualizado em 2026-12-16.
 | iOS/iPadOS nativo | iOS | APROVADO (compilação simulador+dispositivo e 4 XCTest) | `ios.yml` |
 | iOS IPA/assinatura/App Store | iOS | BLOQUEADO POR DEPENDÊNCIA EXTERNA | conta Apple Developer |
 | IA local | Cross | PARCIALMENTE IMPLEMENTADO | — |
-| iOS MapKit map | iOS | PARCIALMENTE IMPLEMENTADO | apps/ios/BHBusao/Views/MapTabView.swift (build pendente) |
+| iOS MapKit map | iOS | APROVADO (compilação+testes) | apps/ios/BHBusao/Views/MapTabView.swift |
 | Release v0.1.0-alpha | Distribuição | PARCIALMENTE IMPLEMENTADO | https://github.com/BH-Busao-Labs/BHbusao/releases/tag/v0.1.0-alpha |
 
 ## Bloqueios externos
