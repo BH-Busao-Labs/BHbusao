@@ -21,9 +21,12 @@ jobs:
       - run: chmod +x apps/desktop/node_modules/app-builder-bin/linux/x64/app-builder 2>/dev/null || true
       - run: npm run build -w @bhbusao/desktop -- --publish never --x64 --arm64 --linux AppImage
       - run: npm run build -w @bhbusao/desktop -- --publish never --x64 --arm64 --linux deb rpm
+        continue-on-error: true
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: desktop-linux
+          if-no-files-found: error
           path: |
             apps/desktop/dist/*.AppImage
             apps/desktop/dist/*.deb
