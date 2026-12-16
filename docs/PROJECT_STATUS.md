@@ -8,9 +8,9 @@
 | Portal institucional | Web (Pages) | APROVADO | https://bh-busao-labs.github.io/BHbusao/ |
 | CI/CD | GitHub | APROVADO | ci.yml, deploy-site.yml verdes |
 | Identidade visual | Cross | APROVADO | assets/brand/logo.png aplicado |
-| Desktop (Electron) | Desktop | PARCIALMENTE IMPLEMENTADO (scaffold + build local) | apps/desktop; CI build instável |
+| Desktop (Electron) | Desktop | PARCIALMENTE IMPLEMENTADO | AppImage x64/arm64 gerado (CI verde) |
 | Android (APK/AAB, servidor local) | Android | PARCIALMENTE IMPLEMENTADO (scaffold) | apps/android; build bloqueado por plugins/SDK |
-| iOS/iPadOS | iOS | NÃO TESTADO (bloqueado: sem Xcode) | — |
+| iOS/iPadOS | iOS | NÃO TESTADO (bloqueado: sem Xcode) | apps/ios scaffold |
 | IA local | Cross | PARCIALMENTE IMPLEMENTADO | — |
 
 Atualizado em 2026-12-16.
