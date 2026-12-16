@@ -20,7 +20,4 @@ jobs:
       - run: npm ci
       - run: npm run build -w @bhbusao/web
       - run: mkdir -p apps/desktop/build/web && cp -r apps/web/dist/* apps/desktop/build/web/ 2>/dev/null || xcopy apps\\web\\dist apps\\desktop\\build\\web /E /I
-      - working-directory: apps/desktop
-        run: npm install
-      - working-directory: apps/desktop
-        run: npx electron-builder --publish never --x64 --arm64
+      - run: npm run build -w @bhbusao/desktop -- --publish never --x64 --arm64
