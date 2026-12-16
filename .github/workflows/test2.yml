@@ -1,0 +1,10 @@
+name: Test2
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  hello:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo hello
