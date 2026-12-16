@@ -6,11 +6,14 @@
 | Adaptadores PBH | Core | PARCIALMENTE IMPLEMENTADO | endpoints bloqueados no ambiente |
 | Web app | Web | APROVADO | apps/web build (CI verde) |
 | Portal institucional | Web (Pages) | APROVADO | https://bh-busao-labs.github.io/BHbusao/ |
-| CI/CD | GitHub | APROVADO | ci.yml, deploy-site.yml verdes |
-| Identidade visual | Cross | APROVADO | assets/brand/logo.png aplicado |
-| Desktop (Electron) | Desktop | PARCIALMENTE IMPLEMENTADO | AppImage x64/arm64 gerado (CI verde) |
-| Android (APK/AAB, servidor local) | Android | PARCIALMENTE IMPLEMENTADO (scaffold) | apps/android; build bloqueado por plugins/SDK |
-| iOS/iPadOS | iOS | NÃO TESTADO (bloqueado: sem Xcode) | apps/ios scaffold |
+| CI/CD | GitHub | APROVADO | ci.yml, deploy-site.yml, desktop.yml, android.yml |
+| Identidade visual | Cross | APROVADO | assets/brand/logo.png, tokens.json, ícones |
+| Desktop Linux AppImage/DEB/RPM x64+ARM64 | Linux | APROVADO (build) | desktop.yml artifact desktop-linux |
+| Desktop Windows NSIS x64+ARM64 | Windows | APROVADO (build) | desktop.yml artifact desktop-windows |
+| Desktop macOS Intel+ARM64 | macOS | NÃO TESTADO | runner macOS em fila |
+| Android APK (debug) | Android | PARCIALMENTE IMPLEMENTADO | android.yml artifact android-apk (~4.6MB) |
+| Android AAB release + servidor seguro | Android | NÃO TESTADO | scaffold; servidor local básico |
+| iOS/iPadOS | iOS | NÃO TESTADO (bloqueado: runner/Xcode) | apps/ios scaffold |
 | IA local | Cross | PARCIALMENTE IMPLEMENTADO | — |
 
 Atualizado em 2026-12-16.
