@@ -1,4 +1,4 @@
-:root { --bg:#f5f7fa; --fg:#1a1a1a; --card:#fff; --accent:#1e6fbf; --muted:#666; }
+:root { --bg:#f5f7fa; --fg:#1a1a1a; --card:#fff; --accent:#0b55a1; --accent2:#faab01; --muted:#666; }
 [data-theme="dark"] { --bg:#12141a; --fg:#e6e6e6; --card:#1e2230; --accent:#4aa3ff; --muted:#aaa; }
 * { box-sizing:border-box; }
 body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--fg); }
