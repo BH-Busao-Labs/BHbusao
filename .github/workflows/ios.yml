@@ -1,0 +1,33 @@
+name: iOS
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: apps/ios
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - run: xcodegen generate
+      - name: Build & test (simulator)
+        run: |
+          xcodebuild -project BHBusao.xcodeproj -scheme BHBusao \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO test | tail -50
+      - name: Build for device (unsigned)
+        run: |
+          xcodebuild -project BHBusao.xcodeproj -scheme BHBusao \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tail -30
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-test-results
+          if-no-files-found: warn
+          path: apps/ios/build/Logs/Test/*.xcresult
