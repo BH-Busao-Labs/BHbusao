@@ -2,9 +2,15 @@ name: iOS
 on:
   push:
     branches: [main]
+    paths:
+      - "apps/ios/**"
+      - ".github/workflows/ios.yml"
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: macos-latest
@@ -15,13 +21,17 @@ jobs:
       - uses: actions/checkout@v4
       - run: brew install xcodegen
       - run: xcodegen generate
-      - name: Build & test (simulator)
+      - name: Build & test (concrete simulator)
         run: |
+          set -o pipefail
+          SIM=$(xcrun simctl list devices available | grep -E "^\s+iPhone" | head -1 | sed -E 's/.*\(([0-9A-Fa-f-]{36})\).*/\1/')
+          echo "Using simulator $SIM"
           xcodebuild -project BHBusao.xcodeproj -scheme BHBusao \
-            -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath build CODE_SIGNING_ALLOWED=NO test | tail -50
+            -destination "platform=iOS Simulator,id=$SIM" \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO test | tail -60
       - name: Build for device (unsigned)
         run: |
+          set -o pipefail
           xcodebuild -project BHBusao.xcodeproj -scheme BHBusao \
             -destination 'generic/platform=iOS' \
             -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tail -30
