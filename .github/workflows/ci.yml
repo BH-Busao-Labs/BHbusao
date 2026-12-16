@@ -26,6 +26,7 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
+      - run: npm run build -w @bhbusao/core
       - run: npm run build -w @bhbusao/web
   build-site:
     runs-on: ubuntu-latest
