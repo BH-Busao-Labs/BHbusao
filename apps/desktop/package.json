@@ -22,7 +22,7 @@
     "productName": "BH Busão",
     "directories": { "output": "dist" },
     "files": ["src/**/*", "build/**/*"],
-    "linux": { "target": ["deb", "rpm", "AppImage"], "maintainer": "BH-Busao-Labs <bhbusao@example.com>", "category": "Utility" },
+    "linux": { "target": ["AppImage"], "maintainer": "BH-Busao-Labs <bhbusao@example.com>", "category": "Utility" },
     "win": { "target": ["nsis"] },
     "mac": { "target": ["dmg", "zip"] }
   }
