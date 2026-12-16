@@ -1,0 +1,44 @@
+---
+const { title = "BH Busão" } = Astro.props;
+---
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title} — BH Busão</title>
+    <meta name="description" content="BH Busão — transporte público de Belo Horizonte" />
+    <style>
+      :root { --bg:#f6f8fb; --fg:#1a1a1a; --card:#fff; --accent:#1e6fbf; --muted:#555; }
+      body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--fg); }
+      header { background:var(--card); padding:1rem; box-shadow:0 1px 3px rgba(0,0,0,.08); display:flex; gap:1rem; flex-wrap:wrap; align-items:center; }
+      header a { color:var(--fg); text-decoration:none; }
+      header .brand { font-weight:700; color:var(--accent); font-size:1.2rem; }
+      nav { display:flex; gap:.75rem; flex-wrap:wrap; }
+      main { max-width:960px; margin:2rem auto; padding:0 1rem; }
+      .card { background:var(--card); border-radius:10px; padding:1.25rem; margin-bottom:1rem; box-shadow:0 1px 3px rgba(0,0,0,.06); }
+      footer { text-align:center; padding:2rem 1rem; color:var(--muted); font-size:.9rem; }
+      a { color:var(--accent); }
+    </style>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href={`${import.meta.env.BASE_URL}`}>BH Busão</a>
+      <nav>
+        <a href={`${import.meta.env.BASE_URL}/about`}>Sobre</a>
+        <a href={`${import.meta.env.BASE_URL}/features`}>Funcionalidades</a>
+        <a href={`${import.meta.env.BASE_URL}/downloads`}>Downloads</a>
+        <a href={`${import.meta.env.BASE_URL}/docs`}>Docs</a>
+        <a href={`${import.meta.env.BASE_URL}/privacy`}>Privacidade</a>
+        <a href={`${import.meta.env.BASE_URL}/license`}>Licença</a>
+        <a href="https://github.com/BH-Busao-Labs/BHbusao">GitHub</a>
+      </nav>
+    </header>
+    <main>
+      <slot />
+    </main>
+    <footer>© 2026 BH-Busao-Labs · MIT License · Belo Horizonte/MG</footer>
+  </body>
+</html>
+EOF
+echo done

@@ -1,0 +1,28 @@
+# Dependencies & build
+node_modules/
+.pnpm-store/
+../BHbusao-work/
+BHbusao-work/
+dist/
+build/
+.out/
+.next/
+.astro/
+.cache/
+
+# Env
+.env
+.env.*
+!.env.example
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# IDE
+.vscode/
+.idea/
+tsconfig.tsbuildinfo

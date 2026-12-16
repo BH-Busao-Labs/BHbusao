@@ -1,0 +1,23 @@
+---
+import Layout from "../layouts/Layout.astro";
+---
+<Layout title="Início">
+  <div class="card">
+    <h1>BH Busão</h1>
+    <p>Plataforma open source, local-first, de mobilidade urbana para Belo Horizonte/MG. Rastreamento de ônibus em tempo real, mapas, planejamento de viagens e IA local.</p>
+    <p><a href={`${import.meta.env.BASE_URL}/downloads`}>Baixar</a> · <a href="https://github.com/BH-Busao-Labs/BHbusao">GitHub</a></p>
+  </div>
+  <div class="card">
+    <h2>Recursos</h2>
+    <ul>
+      <li>Rastreamento individual de ônibus</li>
+      <li>Linhas, paradas, itinerários e horários</li>
+      <li>Mapas interativos (OpenStreetMap)</li>
+      <li>Planejamento de viagens</li>
+      <li>Funcionamento offline</li>
+      <li>Sem backend próprio hospedado</li>
+    </ul>
+  </div>
+</Layout>
+EOF
+echo done
