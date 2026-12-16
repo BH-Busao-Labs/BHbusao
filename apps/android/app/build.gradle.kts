@@ -19,6 +19,7 @@ android {
         targetSdk = 34
         versionCode = (System.getenv("BHBUSAO_VERSION_CODE") ?: "1").toInt()
         versionName = System.getenv("BHBUSAO_VERSION_NAME") ?: "0.1.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     signingConfigs {
         if (keystoreProperties.getProperty("storeFile") != null) {
@@ -52,4 +53,6 @@ dependencies {
     implementation("com.google.android.material:material:1.12.0")
     implementation("org.nanohttpd:nanohttpd:2.3.1")
     testImplementation("junit:junit:4.13.2")
+    androidTestImplementation("androidx.test.ext:junit:1.1.5")
+    androidTestImplementation("androidx.test:runner:1.5.2")
 }
