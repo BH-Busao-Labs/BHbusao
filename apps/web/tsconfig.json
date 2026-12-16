@@ -19,6 +19,9 @@
     "paths": {
       "@/*": [
         "src/*"
+      ],
+      "@bhbusao/core": [
+        "../../packages/core/src/index.ts"
       ]
     }
   },
