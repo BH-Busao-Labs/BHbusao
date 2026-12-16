@@ -42,13 +42,14 @@ class LocalServer(
         if (session.method == Method.OPTIONS) {
             return addCors(newFixedLengthResponse(Response.Status.NO_CONTENT, "text/plain", ""))
         }
-        val contentType = session.headers["content-type"]
-        if (contentType != null && !contentType.startsWith("application/json")) {
-            return error(Response.Status.UNSUPPORTED_MEDIA_TYPE, "invalid_content_type")
-        }
         val length = session.headers["content-length"]?.toLongOrNull() ?: 0
         if (length > MAX_BODY_BYTES) {
             return error(Response.Status.PAYLOAD_TOO_LARGE, "payload_too_large")
+        }
+        // Only bodies need a media type; bodyless POSTs are allowed.
+        val contentType = session.headers["content-type"]
+        if (length > 0 && (contentType == null || !contentType.startsWith("application/json"))) {
+            return error(Response.Status.UNSUPPORTED_MEDIA_TYPE, "invalid_content_type")
         }
 
         // Unauthenticated, non-sensitive endpoint.
