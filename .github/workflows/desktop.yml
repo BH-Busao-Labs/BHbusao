@@ -23,4 +23,4 @@ jobs:
       - working-directory: apps/desktop
         run: npm install
       - working-directory: apps/desktop
-        run: npx electron-builder --publish never
+        run: npx electron-builder --publish never --x64 --arm64

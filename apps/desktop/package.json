@@ -20,8 +20,8 @@
     "productName": "BH Busão",
     "directories": { "output": "dist" },
     "files": ["src/**/*", "build/**/*"],
-    "linux": { "target": ["deb", "rpm", "AppImage"], "arch": ["x64", "arm64"] },
-    "win": { "target": ["nsis"], "arch": ["x64", "arm64"] },
-    "mac": { "target": ["dmg", "zip"], "arch": ["x64", "arm64", "universal"] }
+    "linux": { "target": ["deb", "rpm", "AppImage"] },
+    "win": { "target": ["nsis"] },
+    "mac": { "target": ["dmg", "zip"] }
   }
 }
