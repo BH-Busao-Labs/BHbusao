@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BH Busão</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; background: #f6f8fb; color: #1a1a1a; }
+  header { background: #0b55a1; color: #fff; padding: 1rem; }
+  main { padding: 1rem; }
+  .card { background: #fff; border-radius: 10px; padding: 1rem; margin-bottom: 1rem; }
+  button { background: #0b55a1; color: #fff; border: 0; padding: .6rem 1rem; border-radius: 8px; }
+</style>
+</head>
+<body>
+<header><strong>BH Busão</strong></header>
+<main>
+  <div class="card">
+    <p>Interface local conectada ao servidor embarcado em 127.0.0.1.</p>
+    <button onclick="ping()">Testar conexão</button>
+    <pre id="out"></pre>
+  </div>
+</main>
+<script>
+  const origin = BHBusao.apiOrigin();
+  const token = BHBusao.issueSessionToken();
+  async function ping() {
+    const r = await fetch(origin + "/health");
+    document.getElementById("out").textContent = JSON.stringify(await r.json(), null, 2);
+  }
+</script>
+</body>
+</html>

@@ -19,10 +19,20 @@ jobs:
         with:
           gradle-version: 8.7
       - working-directory: apps/android
-        run: gradle assembleDebug --no-daemon
+        run: gradle testDebugUnitTest --no-daemon
+      - working-directory: apps/android
+        run: gradle assembleDebug assembleRelease bundleRelease --no-daemon
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: android-apk
+          name: android-artifacts
           if-no-files-found: warn
-          path: apps/android/app/build/outputs/apk/**/*.apk
+          path: |
+            apps/android/app/build/outputs/apk/**/*.apk
+            apps/android/app/build/outputs/bundle/**/*.aab
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-test-reports
+          if-no-files-found: warn
+          path: apps/android/app/build/test-results/testDebugUnitTest/**/*.xml
