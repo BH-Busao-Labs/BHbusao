@@ -10,7 +10,7 @@
 | Identidade visual | Cross | APROVADO | assets/brand/logo.png, tokens.json, ícones |
 | Desktop Linux AppImage/DEB/RPM x64+ARM64 | Linux | APROVADO (build) | desktop.yml artifact desktop-linux |
 | Desktop Windows NSIS x64+ARM64 | Windows | APROVADO (build) | desktop.yml artifact desktop-windows |
-| Desktop macOS Intel+ARM64 | macOS | NÃO TESTADO | runner macOS em fila |
+| Desktop macOS Intel+ARM64 | macOS | APROVADO (build) | desktop.yml artifact desktop-macos |
 | Android APK (debug) | Android | PARCIALMENTE IMPLEMENTADO | android.yml artifact android-apk (~4.6MB) |
 | Android AAB release + servidor seguro | Android | NÃO TESTADO | scaffold; servidor local básico |
 | iOS/iPadOS | iOS | NÃO TESTADO (bloqueado: runner/Xcode) | apps/ios scaffold |
