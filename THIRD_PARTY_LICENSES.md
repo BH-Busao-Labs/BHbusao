@@ -7,4 +7,3 @@
 - Astro (MIT).
 - Dados PBH/SUMOB (Creative Commons Attribution).
 Ver inventário completo em docs/.
-EOF

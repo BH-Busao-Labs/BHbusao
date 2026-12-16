@@ -6,4 +6,3 @@
 4. Abra PR com descrição clara.
 
 Respeite a licença MIT e as políticas do GitHub.
-EOF

@@ -23,4 +23,3 @@ npm run build
 ## Fontes de dados
 
 PBH/SUMOB: portal de dados abertos (tempo real de ônibus), horários e itinerários. Ver docs/DATA_SOURCES.md.
-EOF

@@ -5,4 +5,3 @@
 - Núcleo de domínio e adaptadores PBH
 - Aplicação web (PWA) inicial
 - Portal institucional (GitHub Pages)
-EOF
