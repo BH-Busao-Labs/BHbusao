@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 jobs:
-  build:
+  build-linux:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -20,10 +20,49 @@ jobs:
       - run: mkdir -p apps/desktop/build/web && cp -r apps/web/dist/* apps/desktop/build/web/
       - run: chmod +x apps/desktop/node_modules/app-builder-bin/linux/x64/app-builder 2>/dev/null || true
       - run: npm run build -w @bhbusao/desktop -- --publish never --x64 --arm64 --linux AppImage
-      - run: chmod +x apps/desktop/node_modules/app-builder-bin/linux/x64/app-builder 2>/dev/null || true
       - run: npm run build -w @bhbusao/desktop -- --publish never --x64 --arm64 --linux deb rpm
-        continue-on-error: true
       - uses: actions/upload-artifact@v4
         with:
           name: desktop-linux
-          path: apps/desktop/dist/*.AppImage
+          path: |
+            apps/desktop/dist/*.AppImage
+            apps/desktop/dist/*.deb
+            apps/desktop/dist/*.rpm
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm install --prefix apps/desktop
+      - run: npm run build -w @bhbusao/web
+      - run: mkdir apps/desktop/build/web
+      - run: cp apps/web/dist/* apps/desktop/build/web/ -Recurse -Force
+        shell: pwsh
+      - run: npm run build -w @bhbusao/desktop -- --publish never --win nsis --x64 --arm64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-windows
+          path: apps/desktop/dist/*.exe
+  build-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm install --prefix apps/desktop
+      - run: npm run build -w @bhbusao/web
+      - run: mkdir -p apps/desktop/build/web && cp -r apps/web/dist/* apps/desktop/build/web/
+      - run: npm run build -w @bhbusao/desktop -- --publish never --mac zip --x64 --arm64
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-macos
+          path: apps/desktop/dist/*.zip
