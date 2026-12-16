@@ -9,6 +9,8 @@ struct ContentView: View {
                 .tabItem { Label("Início", systemImage: "house") }
             LinesView()
                 .tabItem { Label("Linhas", systemImage: "list.bullet") }
+            MapTabView()
+                .tabItem { Label("Mapa", systemImage: "map") }
             VehiclesView()
                 .tabItem { Label("Veículos", systemImage: "bus") }
             FavoritesView()

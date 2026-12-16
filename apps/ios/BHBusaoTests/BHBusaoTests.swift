@@ -28,4 +28,15 @@ final class BHBusaoTests: XCTestCase {
         let l = LineConversion(nl: 42, line: "5106-01", name: "TESTE")
         XCTAssertEqual(l.id, 42)
     }
+
+    func testMapCoordinateOnlyForValidBHPoints() {
+        let inside = PbhVehicle(nv: "1", nl: nil, hr: nil, lt: "-19,9167", lg: "-43,9345", vl: nil, sv: nil, dt: nil)
+        XCTAssertNotNil(inside.coordinate)
+        let outside = PbhVehicle(nv: "2", nl: nil, hr: nil, lt: "-23,5500", lg: "-46,6333", vl: nil, sv: nil, dt: nil)
+        XCTAssertNil(outside.coordinate) // São Paulo must not appear on the BH map
+        let invalid = PbhVehicle(nv: "3", nl: nil, hr: nil, lt: "999", lg: "999", vl: nil, sv: nil, dt: nil)
+        XCTAssertNil(invalid.coordinate)
+        let missing = PbhVehicle(nv: "4", nl: nil, hr: nil, lt: "", lg: "", vl: nil, sv: nil, dt: nil)
+        XCTAssertNil(missing.coordinate)
+    }
 }
