@@ -16,6 +16,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build -w @bhbusao/core
+      - run: npm test -w @bhbusao/core
   build-web:
     runs-on: ubuntu-latest
     needs: build-core
@@ -27,6 +28,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build -w @bhbusao/core
+      - run: npm test -w @bhbusao/core
       - run: npm run build -w @bhbusao/web
   build-site:
     runs-on: ubuntu-latest
