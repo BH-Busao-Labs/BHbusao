@@ -28,7 +28,7 @@ jobs:
       - run: npm ci
       - run: ls -la node_modules/@bhbusao || true
       - run: npm run build -w @bhbusao/core
-      - run: ls -la node_modules/@bhbusao/core || true
+      - run: ls -la packages/core/dist || true
       - run: npm run build -w @bhbusao/web
   build-site:
     runs-on: ubuntu-latest
