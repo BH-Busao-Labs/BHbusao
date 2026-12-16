@@ -18,6 +18,7 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
+      - run: npm install --prefix apps/desktop
       - run: npm run build -w @bhbusao/web
       - run: mkdir -p apps/desktop/build/web && cp -r apps/web/dist/* apps/desktop/build/web/ 2>/dev/null || xcopy apps\\web\\dist apps\\desktop\\build\\web /E /I
       - run: npm run build -w @bhbusao/desktop -- --publish never --x64 --arm64
