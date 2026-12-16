@@ -1,5 +1,5 @@
-import { haversineMeters } from "../geo/geo";
-import type { TripPlan, TripAlternative, TripLeg, Line, Stop, Itinerary, Schedule } from "../domain/models";
+import { haversineMeters } from "../geo/geo.js";
+import type { TripPlan, TripAlternative, TripLeg, Line, Stop, Itinerary, Schedule } from "../domain/models.js";
 
 export interface PlannerData {
   stops: Map<string, Stop>;

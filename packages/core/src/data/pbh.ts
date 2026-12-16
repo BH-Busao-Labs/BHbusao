@@ -1,5 +1,5 @@
-import { withinBH, haversineMeters } from "../geo/geo";
-import type { VehiclePosition, Provenance, DataFreshness } from "../domain/models";
+import { withinBH, haversineMeters } from "../geo/geo.js";
+import type { VehiclePosition, Provenance, DataFreshness } from "../domain/models.js";
 
 export const PBH_ENDPOINTS = {
   vehiclesJson: "https://temporeal.pbh.gov.br/?param=D",
