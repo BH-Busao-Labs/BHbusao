@@ -79,11 +79,18 @@ class LocalServerInstrumentedTest {
     }
 
     @Test
-    fun renewInvalidatesOldToken() {
+    fun adminRevokeInvalidatesOtherTokens() {
         val admin = store.issue(setOf(Scope.ADMIN))
         val t = store.issue(setOf(Scope.TRANSPORT_READ))
-        assertEquals(200, request("/admin/rotate", admin.value, method = "POST"))
+        assertEquals(200, request("/admin/revoke", admin.value, method = "POST"))
         assertEquals(401, request("/transport/lines", t.value))
+    }
+
+    @Test
+    fun rotateReturnsExpiryForAdmin() {
+        val admin = store.issue(setOf(Scope.ADMIN))
+        assertEquals(200, request("/admin/rotate", admin.value, method = "POST"))
+        assertEquals(401, request("/admin/rotate", admin.value, method = "POST"))
     }
 
     @Test
