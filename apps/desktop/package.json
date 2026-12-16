@@ -4,6 +4,7 @@
   "private": true,
   "description": "BH Busão desktop",
   "author": "BH-Busao-Labs",
+  "homepage": "https://github.com/BH-Busao-Labs/BHbusao",
   "main": "src/main.js",
   "scripts": {
     "dev": "electron .",
@@ -21,7 +22,7 @@
     "productName": "BH Busão",
     "directories": { "output": "dist" },
     "files": ["src/**/*", "build/**/*"],
-    "linux": { "target": ["deb", "rpm", "AppImage"] },
+    "linux": { "target": ["deb", "rpm", "AppImage"], "maintainer": "BH-Busao-Labs <bhbusao@example.com>", "category": "Utility" },
     "win": { "target": ["nsis"] },
     "mac": { "target": ["dmg", "zip"] }
   }
