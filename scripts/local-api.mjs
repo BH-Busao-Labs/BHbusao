@@ -7,7 +7,7 @@
 // Usage: node --experimental-sqlite scripts/local-api.mjs <db.sqlite> [port] [web-dist-dir]
 import { createServer } from "node:http";
 import { randomBytes } from "node:crypto";
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { extname, join, normalize } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { activeServicesOn } from "../packages/core/dist/transport/calendar.js";
@@ -109,38 +109,64 @@ function bdlinha() {
   return bdCache;
 }
 
-async function vehicles(res) {
+let snapCache = null; // { fetchedAt, feed, vehicles }
+let inflight = null;
+const SNAP_FILE = `${dbPath}.vehicles.json`;
+function loadSnap() {
+  if (snapCache) return snapCache;
+  try { snapCache = JSON.parse(readFileSync(SNAP_FILE, "utf8")); } catch { snapCache = null; }
+  return snapCache;
+}
+function saveSnap(snap) {
+  snapCache = snap;
+  try { writeFileSync(SNAP_FILE, JSON.stringify(snap)); } catch {}
+}
+async function fetchVehiclesOnce() {
   const now = Date.now();
-  let parsed = [];
-  let source = null;
-  let error = null;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 8000);
   try {
     const r = await fetch("https://temporeal.pbh.gov.br/?param=D", { signal: controller.signal, headers: { "User-Agent": "BHBusao/0.1 (+https://github.com/BH-Busao-Labs/BHbusao)", Accept: "*/*" } });
-    if (r.ok) {
-      const text = await r.text();
-      parsed = parseJsonFeed(text, now);
-      if (parsed.length > 0) source = "pbh-json";
-    } else { error = `HTTP ${r.status}`; }
-  } catch (e) { error = String(e?.message ?? e); }
-  clearTimeout(timer);
-  const bd = bdlinha();
-  const items = parsed.map((p) => {
-    const conv = bd[p.lineCodeRaw] ?? null;
-    return {
-      id: p.sourceVehicleId,
-      lineCode: p.lineCodeRaw || null,
-      line: conv ? conv.line : null,
-      lineName: conv ? conv.name : null,
-      lat: p.lat, lon: p.lon,
-      bearing: p.bearing ?? null, speedKmh: p.speedMps != null ? Math.round(p.speedMps * 36) / 10 : null,
-      reportedAt: p.reportedAt, ageMs: now - p.reportedAt,
-      freshness: now - p.reportedAt <= 120000 ? "current" : now - p.reportedAt <= 300000 ? "delayed" : "stale",
-      source: "pbh-sumob",
-    };
-  });
-  return json(res, 200, { source: "pbh-sumob", fetchedAt: now, feed: source, available: items.length > 0, error: items.length ? null : error, count: items.length, vehicles: items });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const parsed = parseJsonFeed(await r.text(), now);
+    if (parsed.length === 0) throw new Error("feed vazio ou desatualizado");
+    const bd = bdlinha();
+    const vehicles = parsed.map((p) => {
+      const conv = bd[p.lineCodeRaw] ?? null;
+      const age = now - p.reportedAt;
+      return {
+        id: p.sourceVehicleId, lineCode: p.lineCodeRaw || null, line: conv ? conv.line : null, lineName: conv ? conv.name : null,
+        lat: p.lat, lon: p.lon, bearing: p.bearing ?? null, speedKmh: p.speedMps != null ? Math.round(p.speedMps * 36) / 10 : null,
+        reportedAt: p.reportedAt, ageMs: age,
+        freshness: age <= 120000 ? "current" : age <= 300000 ? "delayed" : "stale", source: "pbh-sumob",
+      };
+    });
+    return { fetchedAt: now, feed: "pbh-json", vehicles };
+  } finally { clearTimeout(timer); }
+}
+async function vehicles(res) {
+  const now = Date.now();
+  const last = snapCache ?? loadSnap();
+  const fresh = last && now - last.fetchedAt < 20000;
+  if (!fresh) {
+    if (!inflight) {
+      inflight = fetchVehiclesOnce()
+        .then((snap) => { saveSnap(snap); return snap; })
+        .catch((e) => ({ error: String(e?.message ?? e) }))
+        .finally(() => { inflight = null; });
+    }
+    const result = await inflight;
+    if (!result.error) {
+      return json(res, 200, { source: "pbh-sumob", fetchedAt: result.fetchedAt, feed: result.feed, available: true, stale: false, error: null, count: result.vehicles.length, vehicles: result.vehicles });
+    }
+    if (last) {
+      const ageMs = now - last.fetchedAt;
+      return json(res, 200, { source: "pbh-sumob", fetchedAt: last.fetchedAt, feed: last.feed, available: false, stale: true, ageMs, error: result.error, count: last.vehicles.length,
+        vehicles: last.vehicles.map((v) => ({ ...v, ageMs: now - v.reportedAt, freshness: "stale" })) });
+    }
+    return json(res, 503, { error: "source_unavailable", detail: result.error, available: false });
+  }
+  return json(res, 200, { source: "pbh-sumob", fetchedAt: last.fetchedAt, feed: last.feed, available: true, stale: false, error: null, count: last.vehicles.length, vehicles: last.vehicles });
 }
 
 const server = createServer((req, res) => {
