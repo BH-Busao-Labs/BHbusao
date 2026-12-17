@@ -44,7 +44,7 @@ PBH/SUMOB: portal de dados abertos (tempo real de ônibus), horários e itinerá
 - Android/iOS builds dependem de SDKs (CI).
 - Pacotes não assinados com certificados de produção.
 
-### ☕ Apoie meus projetos
+## ☕ Apoie meus projetos
 
 Gostou do meu trabalho? Sua contribuição ajuda a manter e desenvolver softwares, aplicativos, ferramentas digitais e projetos open source.
 
