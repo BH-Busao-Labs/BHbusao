@@ -26,3 +26,6 @@ Thumbs.db
 .vscode/
 .idea/
 tsconfig.tsbuildinfo
+
+# generated desktop service bundle
+apps/desktop/service/

@@ -1,0 +1,116 @@
+{
+  "description": "Shared planner fixture (synthetic, NOT official PBH data). Used to verify equivalence across TypeScript, Kotlin and Swift implementations.",
+  "connections": [
+    {
+      "tripId": "T1",
+      "fromStop": "A",
+      "toStop": "B",
+      "dep": 36000,
+      "arr": 36300
+    },
+    {
+      "tripId": "T1",
+      "fromStop": "B",
+      "toStop": "C",
+      "dep": 36420,
+      "arr": 36900
+    },
+    {
+      "tripId": "T2",
+      "fromStop": "A",
+      "toStop": "X",
+      "dep": 36100,
+      "arr": 36800
+    },
+    {
+      "tripId": "T2",
+      "fromStop": "X",
+      "toStop": "D",
+      "dep": 36900,
+      "arr": 37400
+    },
+    {
+      "tripId": "T3",
+      "fromStop": "B",
+      "toStop": "D",
+      "dep": 36600,
+      "arr": 37200
+    },
+    {
+      "tripId": "T4",
+      "fromStop": "C",
+      "toStop": "D",
+      "dep": 87000,
+      "arr": 87600
+    }
+  ],
+  "cases": [
+    {
+      "name": "direct-and-transfer",
+      "origin": "A",
+      "destination": "D",
+      "departureSec": 35900,
+      "maxRides": 4,
+      "windowSec": 86400,
+      "maxWaitSec": 86400,
+      "transferBufferSec": 0,
+      "expectedArrivalSec": 37200,
+      "expectedLegs": [
+        "T1",
+        "T3"
+      ]
+    },
+    {
+      "name": "late-departure-no-service",
+      "origin": "A",
+      "destination": "D",
+      "departureSec": 36500,
+      "maxRides": 4,
+      "windowSec": 86400,
+      "maxWaitSec": 86400,
+      "transferBufferSec": 0,
+      "expectedArrivalSec": null,
+      "expectedLegs": []
+    },
+    {
+      "name": "buffer-selects-single-trip",
+      "origin": "A",
+      "destination": "D",
+      "departureSec": 35900,
+      "maxRides": 4,
+      "windowSec": 86400,
+      "maxWaitSec": 86400,
+      "transferBufferSec": 400,
+      "expectedArrivalSec": 37400,
+      "expectedLegs": [
+        "T2"
+      ]
+    },
+    {
+      "name": "after-midnight",
+      "origin": "C",
+      "destination": "D",
+      "departureSec": 86000,
+      "maxRides": 4,
+      "windowSec": 86400,
+      "maxWaitSec": 86400,
+      "transferBufferSec": 0,
+      "expectedArrivalSec": 87600,
+      "expectedLegs": [
+        "T4"
+      ]
+    },
+    {
+      "name": "unreachable",
+      "origin": "A",
+      "destination": "Z",
+      "departureSec": 35900,
+      "maxRides": 4,
+      "windowSec": 86400,
+      "maxWaitSec": 86400,
+      "transferBufferSec": 0,
+      "expectedArrivalSec": null,
+      "expectedLegs": []
+    }
+  ]
+}

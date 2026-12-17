@@ -17,3 +17,9 @@
 - Web: página Viagens chama `/api/v1/plan` e desenha percursos/embarques/desembarques no mapa; página Parada consulta próximas partidas programadas. No site estático sem serviço local, exibe mensagem explícita (sem backend hospedado).
 - Teste manual: 401 sem token; plano direto 57 ms; 2 transbordos OK; partidas ordenadas.
 - Próximo: empacotar o serviço local no Electron/Android, testes E2E de UI, geometria/partidas no iOS.
+
+## 2026-12-17 (rodada 3) — Electron 45 + serviço embutido e fixtures compartilhadas
+- Electron atualizado para ^45.8 (Node moderno com node:sqlite) e `main.js` passa a iniciar o serviço local via `utilityProcess` (127.0.0.1, token em memória, health check, encerramento no before-quit, fallback informativo se a base não estiver instalada).
+- `scripts/prepare-desktop-service.mjs` monta o bundle `apps/desktop/service` (local-api + core dist + web build) incluído no pacote.
+- Fixtures compartilhadas em `tests/fixtures/planner-fixtures.json` + teste TS (`fixtures.test.mjs`) com 5 casos (direto/transbordo, sem serviço, buffer, pós-meia-noite, inalcançável).
+- RPM: script agora extrai do AppImage se unpacked ausente; stderr do rpmbuild visível; validação exige 2 RPMs e confere arquitetura interna.
