@@ -66,7 +66,7 @@ class LocalServer(
         ) {
             val path = if (session.uri == "/") "/index.html" else session.uri
             if (!path.contains("..")) {
-                assetLoader(path)?.let { bytes ->
+                assetLoader.invoke(path)?.let { bytes ->
                     return newFixedLengthResponse(
                         Response.Status.OK,
                         mimeFor(path),
