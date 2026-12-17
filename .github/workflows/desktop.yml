@@ -22,8 +22,8 @@ jobs:
       - run: npm run build -w bh-busao-desktop -- --publish never --x64 --arm64 --linux AppImage
       - run: npm run build -w bh-busao-desktop -- --publish never --x64 --arm64 --linux deb
         continue-on-error: true
-      - run: npm run build -w bh-busao-desktop -- --publish never --x64 --arm64 --linux rpm || npm run build -w bh-busao-desktop -- --publish never --x64 --arm64 --linux rpm
-        continue-on-error: true
+      - name: Build RPM (deterministic spec)
+        run: bash scripts/build-rpm.sh apps/desktop/dist 0.1.0 apps/desktop/dist apps/desktop/icons "BH-Busao-Labs <bhbusao@example.com>" "https://github.com/BH-Busao-Labs/BHbusao"
       - name: Verify Linux packages
         run: |
           set -euo pipefail

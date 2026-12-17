@@ -1,6 +1,6 @@
 # BH Busão
 
-Plataforma open source (MIT), local-first, de mobilidade urbana para Belo Horizonte/MG. Rastreamento de ônibus em tempo real, mapas, planejamento de viagens e IA local.
+Plataforma open source (MIT), local-first, de mobilidade urbana para Belo Horizonte/MG. Catálogo oficial GTFS (linhas, paradas, itinerários e horários), planejamento de viagens com calendários reais e mapas. O rastreamento de veículos em tempo real está implementado nos adaptadores, mas a validação com o feed oficial PBH está bloqueada por WAF no ambiente do projeto.
 
 - Repositório: https://github.com/BH-Busao-Labs/BHbusao
 - Portal: https://bh-busao-labs.github.io/BHbusao/
@@ -36,7 +36,7 @@ npm run build -w @bhbusao/site
 
 ## Fontes de dados
 
-PBH/SUMOB: portal de dados abertos (tempo real de ônibus), horários e itinerários. Endpoints: `https://temporeal.pbh.gov.br/?param=D` (JSON) e `?param=C` (CSV). Conversão de linhas: `bhtrans_bdinha.csv`. Ver `docs/DATA_SOURCES.md`.
+PBH/SUMOB: portal de dados abertos (tempo real de ônibus), horários e itinerários. Endpoints: `https://temporeal.pbh.gov.br/?param=D` (JSON) e `?param=C` (CSV). Conversão de linhas: `bhtrans_bdlinha.csv`. O feed de coordenadas em tempo real ainda não foi validado com dados reais. Ver `docs/DATA_SOURCES.md`.
 
 ## Limitações conhecidas
 
