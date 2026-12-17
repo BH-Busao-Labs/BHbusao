@@ -9,6 +9,11 @@ Atualizado em 2026-12-17.
 | GTFS oficial importado | Core | APROVADO | 325 rotas, 9.925 paradas, 113.807 viagens, 6,7M stop_times; cobertura em docs/DATA_SOURCES.md |
 | Planejador CSA + calendários (core) | Core | APROVADO (testes + dados reais) | `csa.ts`, `calendar.ts`; 30 consultas benchmark p50 10ms/432ms |
 | Planejador na interface Web/Android/iOS | Cross | PARCIALMENTE IMPLEMENTADO | página Viagens ainda não chama o CSA sobre o SQLite |
+| Serviço local HTTP (API tipada) | Desktop/Android-style | APROVADO (teste manual) | `scripts/local-api.mjs` 127.0.0.1 + Bearer + Host/Origin |
+| Página Viagens com planejador real | Web (serviço local) | APROVADO (manual, 1 caso) | chama `/api/v1/plan`, desenha percurso; no host estático mostra indisponível |
+| Próximas partidas na página Parada | Web (serviço local) | APROVADO (manual) | `/api/v1/stops/:id/departures` |
+| Integração do serviço local em Electron/Android | Desktop/Android | NÃO TESTADO | serviço existe; empacotamento no app pendente |
+| Testes E2E de UI e testes de geometria | Cross | NÃO TESTADO | pendente |
 | Próximas partidas por parada (script) | Core | APROVADO (script) | `scripts/next-departures.mjs` 9,5 ms |
 | Próximas partidas na interface | Web/Android/iOS | NÃO TESTADO | pendente |
 | Testes de geometria (shapes inválidos) | Core | NÃO TESTADO | pendente |

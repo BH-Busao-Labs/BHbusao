@@ -8,6 +8,7 @@ export interface BhBusaoBridge {
 declare global {
   interface Window {
     BHBusao?: BhBusaoBridge;
+    BHBUSAO_TOKEN?: string;
   }
 }
 
@@ -32,4 +33,21 @@ export async function localFetch(path: string): Promise<Response | null> {
   return fetch(`${b.apiOrigin()}${path}`, {
     headers: { Authorization: `Bearer ${token}` },
   });
+}
+
+/**
+ * Calls the local operational API when the app runs under the local service
+ * (desktop/Android WebView) or under the local Node service. Returns null on
+ * the static host, where no local API exists.
+ */
+export async function apiFetch(path: string): Promise<Response | null> {
+  const b = bridge();
+  if (b) {
+    const token = sessionToken();
+    if (!token) return null;
+    return fetch(`${b.apiOrigin()}/api/v1${path}`, { headers: { Authorization: `Bearer ${token}` } });
+  }
+  const t = typeof window !== "undefined" ? window.BHBUSAO_TOKEN : undefined;
+  if (!t) return null;
+  return fetch(`/api/v1${path}`, { headers: { Authorization: `Bearer ${t}` } });
 }
