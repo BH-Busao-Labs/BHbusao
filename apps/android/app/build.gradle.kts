@@ -12,11 +12,11 @@ val keystoreProperties = Properties().apply {
 
 android {
     namespace = "com.bhbusao.app"
-    compileSdk = 33
+    compileSdk = 34
     defaultConfig {
         applicationId = "com.bhbusao.app"
         minSdk = 24
-        targetSdk = 33
+        targetSdk = 34
         versionCode = (System.getenv("BHBUSAO_VERSION_CODE") ?: "1").toInt()
         versionName = System.getenv("BHBUSAO_VERSION_NAME") ?: "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
