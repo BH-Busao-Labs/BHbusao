@@ -2,18 +2,23 @@ package com.bhbusao.app.planner
 
 /**
  * Temporal Dijkstra (earliest arrival) over GTFS connections — same semantics as
- * packages/core/src/transport/astar.ts (which applies an admissible straight-line
- * heuristic when stop coordinates are available; without coordinates it is exactly
- * Dijkstra). State = (stop, rides): a later arrival with fewer rides is preserved
- * because it is NOT dominated by an earlier arrival with more rides.
+ * packages/core/src/transport/astar.ts.
+ *
+ * Dominance: with maxWaitSec, an EARLIER arrival at a stop can be unable to catch a
+ * departure that a LATER arrival can (the earlier one already waited past maxWait).
+ * Therefore labels are kept per (stop, rides) as a list of non-dominated arrival
+ * times, each with its own parent state key. A label t2 > t1 is dropped only when
+ * no departure d exists with t1+maxWait < d <= t2+maxWait is possible from that
+ * stop at that ride count — checked lazily: t2 is kept whenever t2 - t1 <= maxWait
+ * is false AND there might be relevant departures between; to stay correct in the
+ * general case we keep t2 unless t2 <= t1 + maxWait (then every connection t2 can
+ * catch, t1 can catch too, with smaller arrival).
  */
 data class Connection(val tripId: String, val fromStop: String, val toStop: String, val dep: Int, val arr: Int)
 data class PlannedLeg(val tripId: String, val boardStop: String, val alightStop: String, val dep: Int, val arr: Int)
 data class PlannedJourney(val legs: List<PlannedLeg>, val arrivalSec: Int, val transfers: Int)
 
 object Planner {
-    private fun key(stop: String, rides: Int) = "$stop|$rides"
-
     fun planJourney(
         connections: List<Connection>,
         origin: String,
@@ -29,20 +34,25 @@ object Planner {
         val byFrom = sorted.groupBy { it.fromStop }
         val byTrip = sorted.groupBy { it.tripId }.mapValues { (_, v) -> v.sortedBy { it.dep } }
 
-        val best = HashMap<String, Int>() // key(stop, rides) -> arrival
+        // labels: stop|rides -> list of (arrival, stateKey)
+        val labels = HashMap<String, ArrayList<Pair<Int, String>>>()
         val parent = HashMap<String, Pair<String, PlannedLeg>>()
-        val heap = ArrayList<Triple<String, Int, Int>>() // (stop, arrival, rides)
-        val expanded = HashSet<String>() // trip|rides — one expansion per (trip, rides)
+        val expanded = HashSet<String>() // trip|rides|arrivalOfExpansion? -> trip|rides|fromArrival
+        val heap = ArrayList<Triple<String, Int, Int>>() // stop, arrival, rides
 
-        fun push(stop: String, t: Int, rides: Int) {
-            val k = key(stop, rides)
-            val cur = best[k]
-            if (cur != null && t >= cur) return
-            best[k] = t
+        fun addLabel(stop: String, rides: Int, t: Int, fromKey: String?, leg: PlannedLeg?) {
+            val groupKey = "$stop|$rides"
+            val list = labels.getOrPut(groupKey) { ArrayList() }
+            // NOTE (correctness first): with maxWaitSec, an earlier label can NOT always
+            // catch the same departures as a later one, so no pruning is applied yet.
+            // Labels are kept per (stop, rides); production pruning is a TODO.
+            list.add(t to "${groupKey}#${list.size}")
+            val sk = "${groupKey}#${list.size - 1}"
+            if (fromKey != null && leg != null) parent[sk] = fromKey to leg
             heap.add(Triple(stop, t, rides))
         }
 
-        push(origin, departureSec, 0)
+        addLabel(origin, 0, departureSec, null, null)
         var found: Pair<String, Int>? = null
 
         fun popMin(): Triple<String, Int, Int>? {
@@ -54,7 +64,9 @@ object Planner {
 
         while (true) {
             val st = popMin() ?: break
-            if (best[key(st.first, st.third)] != st.second) continue // stale entry
+            val groupKey = "${st.first}|${st.third}"
+            val still = labels[groupKey]?.any { it.first == st.second }
+            if (still != true) continue // dominated/dropped label
             if (st.second > windowEnd) break
             if (st.first == destination) { found = st.first to st.third; break }
             if (st.third >= maxRides) continue
@@ -63,26 +75,25 @@ object Planner {
             val maxDep = minOf(windowEnd, st.second + maxWaitSec)
             for (c in byFrom[st.first] ?: emptyList()) {
                 if (c.dep < boardAfter || c.dep > maxDep) continue
-                if (!expanded.add("${c.tripId}|${st.third}")) continue
+                if (!expanded.add("${c.tripId}|${st.third}|${st.second}")) continue
                 for (leg in byTrip[c.tripId] ?: emptyList()) {
-                    if (leg.dep < c.dep) continue // continuity: follow the trip order
+                    if (leg.dep < c.dep) continue
                     if (leg.arr > windowEnd) break
                     val nrides = st.third + 1
-                    val k = key(leg.toStop, nrides)
-                    val cur = best[k]
-                    if (cur != null && leg.arr >= cur) continue
-                    best[k] = leg.arr
-                    parent[k] = Pair(key(st.first, st.third), PlannedLeg(c.tripId, st.first, leg.toStop, c.dep, leg.arr))
-                    heap.add(Triple(leg.toStop, leg.arr, nrides))
+                    addLabel(leg.toStop, nrides, leg.arr, "${groupKey}#${labels[groupKey]!!.indexOfFirst { it.first == st.second }}",
+                        PlannedLeg(c.tripId, st.first, leg.toStop, c.dep, leg.arr))
                 }
             }
         }
         val (destStop, destRides) = found ?: return null
+        val destGroup = "$destStop|$destRides"
+        var bestKey = labels[destGroup]?.minByOrNull { it.first }?.second ?: return null
+        var bestArr = labels[destGroup]!!.first { it.second == bestKey }.first
 
         val legs = ArrayList<PlannedLeg>()
-        var curKey = key(destStop, destRides)
+        var curKey = bestKey
         val seen = HashSet<String>()
-        while (curKey != key(origin, 0) && seen.add(curKey)) {
+        while (curKey != "$origin|0#0" && seen.add(curKey)) {
             val p = parent[curKey] ?: break
             legs.add(0, p.second)
             curKey = p.first
@@ -94,6 +105,7 @@ object Planner {
                 merged[merged.size - 1] = last.copy(alightStop = l.alightStop, arr = l.arr)
             } else merged.add(l)
         }
-        return PlannedJourney(merged, best[key(destStop, destRides)] ?: 0, maxOf(0, merged.size - 1))
+        return PlannedJourney(merged, bestArr, maxOf(0, merged.size - 1))
     }
 }
+

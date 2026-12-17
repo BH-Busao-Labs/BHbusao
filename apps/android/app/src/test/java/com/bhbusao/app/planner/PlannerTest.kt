@@ -45,3 +45,21 @@ class PlannerTest {
         assertNull(plan("A", "Z", 35900))
     }
 }
+
+/** maxWait dominance: an earlier arrival (waiting past maxWait) must NOT block a
+ *  later arrival that can still catch the only departure to the destination. */
+class PlannerMaxWaitTest {
+    private val connections = listOf(
+        Connection("F", "A", "B", 36000, 36060),          // early arrival at B 10:01
+        Connection("G", "B", "D", 36700, 37000),          // dep 10:11:40 (> maxWait 60s from 10:01)
+        Connection("H", "A", "B", 36600, 36690),          // later arrival at B 10:11:30
+    )
+
+    @Test fun laterArrivalStillCatchesDepartureBlockedForEarlier() {
+        val j = Planner.planJourney(connections, "A", "D", 36000, 4, 86400, 60, 0)!!
+        // F cannot board G (10:11:40 - 10:01:00 = 640s > maxWait 60s), so the journey
+        // must use H: arrival 37000, not an invented earlier connection.
+        assertEquals(37000, j.arrivalSec)
+        assertEquals(listOf("H"), j.legs.map { it.tripId })
+    }
+}
