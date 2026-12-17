@@ -5,7 +5,8 @@ Atualizado em 2026-12-17.
 | Requisito | Plataforma | Status | Evidência |
 |---|---|---|---|
 | Núcleo de domínio | Core | APROVADO | `packages/core` build + testes unitários (CI verde) |
-| Adaptadores PBH | Core | PARCIALMENTE IMPLEMENTADO | parsers `?param=D`/`?param=C` e `bhtrans_bdinha.csv`; acesso real bloqueado por WAF no ambiente |
+| Adaptadores PBH | Core | PARCIALMENTE IMPLEMENTADO | GTFS oficial (52 MB) e bdlinha (2.772 linhas) baixados e processados; feed de coordenadas bloqueado por WAF no ambiente |
+| GTFS oficial importado | Core | APROVADO | 325 rotas, 9.925 paradas, 113.807 viagens, 6,7M stop_times; cobertura em docs/DATA_SOURCES.md |
 | Web app | Web | APROVADO | `apps/web` build + typecheck (CI verde) |
 | Portal institucional | Web (Pages) | APROVADO | https://bh-busao-labs.github.io/BHbusao/ |
 | CI/CD | GitHub | APROVADO | workflows `ci`, `deploy-site`, `desktop`, `android`, `ios` |
