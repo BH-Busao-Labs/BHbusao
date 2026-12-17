@@ -49,23 +49,37 @@ class GtfsProvisioner(context: Context) {
         if (metaFile.exists()) metaFile.inputStream().use { load(it) }
     }
 
+    /**
+     * [sourceZip] is for tests/instrumentation only: when provided, the official
+     * download is skipped and that local ZIP is imported (same validation path).
+     */
     @Synchronized
-    fun provision(onProgress: (Int, String) -> Unit = { _, _ -> }, cancelled: () -> Boolean = { false }): Result<Unit> {
+    fun provision(
+        sourceZip: File? = null,
+        onProgress: (Int, String) -> Unit = { _, _ -> },
+        cancelled: () -> Boolean = { false },
+    ): Result<Unit> {
         fun report(p: Int, m: String) {
             progressPercent = p
             progressMessage = m
             onProgress(p, m)
         }
+        val zip = sourceZip ?: zipFile
         return try {
             recover()
-            report(0, "downloading")
-            val sha256 = download(zipFile, { p, m -> report(p, m) }, cancelled)
+            val sha256 = if (sourceZip == null) {
+                report(0, "downloading")
+                download(zipFile, { p, m -> report(p, m) }, cancelled)
+            } else {
+                report(30, "validating")
+                sha256Of(sourceZip)
+            }
             report(30, "validating")
-            validateZip(zipFile)
+            validateZip(zip)
             if (cancelled()) throw IOException("cancelled")
             tmpDb.delete()
             report(35, "importing")
-            importZip(zipFile, tmpDb, sha256, { p, m -> report(p, m) })
+            importZip(zip, tmpDb, sha256, { p, m -> report(p, m) })
             report(90, "verifying")
             verify(tmpDb)
             if (cancelled()) throw IOException("cancelled")
@@ -79,7 +93,7 @@ class GtfsProvisioner(context: Context) {
                     setProperty("sizeBytes", databaseFile.length().toString())
                 }.let { p -> java.io.StringWriter().also { w -> p.store(w, null) }.toString() },
             )
-            zipFile.delete()
+            if (sourceZip == null) zipFile.delete()
             report(100, "ready")
             Result.success(Unit)
         } catch (e: Exception) {
@@ -125,6 +139,19 @@ class GtfsProvisioner(context: Context) {
         } finally {
             conn.disconnect()
         }
+    }
+
+    private fun sha256Of(file: File): String {
+        val md = MessageDigest.getInstance("SHA-256")
+        FileInputStream(file).use { input ->
+            val buf = ByteArray(1 shl 16)
+            while (true) {
+                val n = input.read(buf)
+                if (n < 0) break
+                md.update(buf, 0, n)
+            }
+        }
+        return md.digest().joinToString("") { "%02x".format(it) }
     }
 
     private fun validateZip(zip: File) {
