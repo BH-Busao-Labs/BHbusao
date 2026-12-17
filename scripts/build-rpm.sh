@@ -69,9 +69,10 @@ SPEC
 
 extract_from_appimage() {
   local appimage="$1" dest="$2"
-  [ -f "$appimage" ] || return 1
+  [ -f "$appimage" ] || { echo "AppImage de origem ausente: $appimage" >&2; return 1; }
+  local abs; abs="$(cd "$(dirname "$appimage")" && pwd)/$(basename "$appimage")"
   local tmp; tmp="$(mktemp -d)"
-  ( cd "$tmp" && "$appimage" --appimage-extract >/dev/null 2>&1 )
+  ( cd "$tmp" && "$abs" --appimage-extract >/dev/null 2>&1 )
   [ -d "$tmp/squashfs-root" ] || { rm -rf "$tmp"; return 1; }
   mkdir -p "$dest"
   cp -a "$tmp/squashfs-root/." "$dest/"
