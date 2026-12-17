@@ -14,6 +14,12 @@ Implementado em `apps/android` (Kotlin + NanoHTTPD), bind exclusivo em `127.0.0.
 - **WebView**: apenas `file:///android_asset/` e loopback; navegação externa bloqueada; token entregue via `JavascriptInterface` (nunca em URL); `allowFileAccess=false`, `allowContentAccess=false`.
 - **Rede**: `network_security_config` permite cleartext somente para `127.0.0.1`.
 
+## Arquitetura da interface
+
+A WebView carrega a interface compartilhada (build de `apps/web`) diretamente do servidor local em `http://127.0.0.1:<porta>/index.html`. O servidor entrega apenas ativos estáticos públicos (com proteção contra path traversal e CSP), nunca dados. A origem da página coincide com a origem da API (`127.0.0.1`), garantindo validação de Origin sem exceções.
+
+Os endpoints `/transport/*` são servidos por `TransportRepository`, que consulta a PBH, converte e mantém a última base válida em disco (`filesDir/pbh`), retornando `{source, url, fetchedAt, stale, data}`.
+
 ## Endpoints
 
 | Método | Caminho | Escopo |
