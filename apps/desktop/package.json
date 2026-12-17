@@ -33,7 +33,7 @@
       ],
       "maintainer": "BH-Busao-Labs <bhbusao@example.com>",
       "category": "Utility",
-      "icon": "build/icon.png",
+      "icon": "icons",
       "executableName": "bh-busao"
     },
     "win": {
