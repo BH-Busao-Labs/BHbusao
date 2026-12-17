@@ -57,15 +57,35 @@ done
 /usr/share/applications/$NAME.desktop
 /usr/share/icons/hicolor/*/apps/bh-busao.png
 SPEC
-  rpmbuild -bb --target "$target" \
+  if ! rpmbuild -bb --target "$target" \
     --define "_topdir $TOP" \
     --define "_tmppath /tmp" \
-    "$TOP/SPECS/$NAME.spec" >/dev/null
+    "$TOP/SPECS/$NAME.spec" > "$TOP/rpmbuild.log" 2>&1; then
+    cat "$TOP/rpmbuild.log" >&2
+    exit 1
+  fi
+  if [ "${RPM_VERBOSE:-0}" = "1" ]; then cat "$TOP/rpmbuild.log"; fi
+}
+
+extract_from_appimage() {
+  local appimage="$1" dest="$2"
+  [ -f "$appimage" ] || return 1
+  local tmp; tmp="$(mktemp -d)"
+  ( cd "$tmp" && "$appimage" --appimage-extract >/dev/null 2>&1 )
+  [ -d "$tmp/squashfs-root" ] || { rm -rf "$tmp"; return 1; }
+  mkdir -p "$dest"
+  cp -a "$tmp/squashfs-root/." "$dest/"
+  rm -rf "$tmp"
 }
 
 build_one() {
-  local arch="$1" target="$2" unpacked="$3"
+  local arch="$1" target="$2" unpacked="$3" appimage="$4"
   echo "== RPM $arch ($target)"
+  if [ ! -d "$unpacked" ]; then
+    echo "unpacked dir missing ($unpacked); extracting from AppImage $appimage" >&2
+    extract_from_appimage "$appimage" "$unpacked"
+  fi
+  [ -d "$unpacked" ] || { echo "missing app dir for $arch" >&2; exit 1; }
   build_arch "$arch" "$target" "$unpacked"
   local built
   built=$(find "$TOP/RPMS" -name "*.rpm" | head -1)
@@ -74,6 +94,6 @@ build_one() {
   rm -rf "$TOP/BUILD" "$TOP/RPMS"
 }
 
-build_one x86_64 x86_64-unknown-linux "$APPDIR/linux-unpacked"
-build_one aarch64 aarch64-unknown-linux "$APPDIR/linux-arm64-unpacked"
+build_one x86_64 x86_64-unknown-linux "$APPDIR/linux-unpacked" "$APPDIR/BH-Busao-$VERSION-x86_64.AppImage"
+build_one aarch64 aarch64-unknown-linux "$APPDIR/linux-arm64-unpacked" "$APPDIR/BH-Busao-$VERSION-arm64.AppImage"
 ls -la "$OUTDIR"/*.rpm

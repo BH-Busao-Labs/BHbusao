@@ -23,7 +23,7 @@ jobs:
       - run: npm run build -w bh-busao-desktop -- --publish never --x64 --arm64 --linux deb
         continue-on-error: true
       - name: Prepare unpacked dirs for RPM
-        run: npm run build -w bh-busao-desktop -- --publish never --x64 --arm64 --linux dir
+        run: npm run build -w bh-busao-desktop -- --publish never --x64 --arm64 --dir
       - name: Build RPM (deterministic spec)
         run: bash scripts/build-rpm.sh apps/desktop/dist 0.1.0 apps/desktop/dist apps/desktop/icons "BH-Busao-Labs <bhbusao@example.com>" "https://github.com/BH-Busao-Labs/BHbusao"
       - name: Verify Linux packages
@@ -41,7 +41,13 @@ jobs:
             dpkg-deb -c "$d" | grep -m2 -E "usr/share/applications|/opt/" || true
           done
           for a in "${appimages[@]}"; do echo "== $a"; file "$a"; done
-          for r in "${rpms[@]}"; do echo "== $r"; rpm -qip "$r" 2>/dev/null | head -6 || file "$r"; done
+          test ${#rpms[@]} -ge 2
+          for r in "${rpms[@]}"; do
+            echo "== $r"
+            rpm -qip "$r" | head -8
+            echo -n "arch: "; rpm -qp --qf '%{ARCH}\n' "$r"
+            rpm -qpl "$r" | head -6
+          done
           echo "deb=${#debs[@]} appimage=${#appimages[@]} rpm=${#rpms[@]}"
       - name: Smoke-run AppImage x64
         run: |
