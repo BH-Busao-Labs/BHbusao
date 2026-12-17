@@ -18,6 +18,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v3
         with:
           gradle-version: 8.7
+      - run: npm ci
+      - run: npm run build -w @bhbusao/web
+      - run: rm -rf apps/android/app/src/main/assets/web && mkdir -p apps/android/app/src/main/assets/web && cp -r apps/web/dist/* apps/android/app/src/main/assets/web/
       - working-directory: apps/android
         run: gradle testDebugUnitTest --no-daemon
       - working-directory: apps/android

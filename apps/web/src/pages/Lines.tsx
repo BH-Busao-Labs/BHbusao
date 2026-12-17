@@ -1,17 +1,14 @@
 import { useEffect, useState } from "react";
-import { PBH_ENDPOINTS, parseLineConversionCsv } from "@bhbusao/core";
-
-interface Lc { nl: number; line: string; name: string; }
+import { fetchLines, type LineVM } from "../lib/data";
 
 export default function Lines() {
-  const [lines, setLines] = useState<Lc[]>([]);
+  const [lines, setLines] = useState<LineVM[]>([]);
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("Carregando...");
   useEffect(() => {
-    fetch(PBH_ENDPOINTS.lineConversionCsv).then((r) => r.text()).then((t) => {
-      setLines(parseLineConversionCsv(t));
-      setStatus("");
-    }).catch(() => setStatus("Não foi possível carregar a tabela de linhas (fonte pode estar indisponível)."));
+    fetchLines()
+      .then((l) => { setLines(l); setStatus(""); })
+      .catch(() => setStatus("Não foi possível carregar a tabela de linhas (fonte pode estar indisponível)."));
   }, []);
   const filtered = lines.filter((l) => !q || l.line.includes(q) || l.name.toLowerCase().includes(q.toLowerCase()));
   return (

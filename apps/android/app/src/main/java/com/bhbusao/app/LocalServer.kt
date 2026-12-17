@@ -1,5 +1,6 @@
 package com.bhbusao.app
 
+import com.bhbusao.app.data.TransportRepository
 import com.bhbusao.app.security.RateLimiter
 import com.bhbusao.app.security.Scope
 import com.bhbusao.app.security.TokenStore
@@ -20,6 +21,8 @@ class LocalServer(
     port: Int = 0,
     private val tokenStore: TokenStore,
     private val rateLimiter: RateLimiter = RateLimiter(),
+    private val repository: TransportRepository? = null,
+    private val assetLoader: ((String) -> ByteArray?)? = null,
 ) : NanoHTTPD("127.0.0.1", port) {
 
     val boundPort: Int get() = listeningPort
@@ -57,6 +60,24 @@ class LocalServer(
             return json(Response.Status.OK, """{"status":"ok"}""")
         }
 
+        // Static UI assets (public app files, never data). Path traversal is rejected.
+        if (session.method == Method.GET && assetLoader != null && !session.uri.startsWith("/transport") &&
+            !session.uri.startsWith("/geo") && !session.uri.startsWith("/trip") && !session.uri.startsWith("/admin")
+        ) {
+            val path = if (session.uri == "/") "/index.html" else session.uri
+            if (!path.contains("..")) {
+                assetLoader(path)?.let { bytes ->
+                    return newFixedLengthResponse(
+                        Response.Status.OK,
+                        mimeFor(path),
+                        java.io.ByteArrayInputStream(bytes),
+                        bytes.size.toLong(),
+                    ).addSecurityHeaders()
+                }
+            }
+            return error(Response.Status.NOT_FOUND, "not_found")
+        }
+
         val bearer = session.headers["authorization"]
             ?.takeIf { it.startsWith("Bearer ") }
             ?.removePrefix("Bearer ")
@@ -64,9 +85,13 @@ class LocalServer(
 
         return when {
             session.uri == "/transport/lines" && session.method == Method.GET ->
-                authorized(bearer, Scope.TRANSPORT_READ) { json(Response.Status.OK, """{"lines":[]}""") }
+                authorized(bearer, Scope.TRANSPORT_READ) {
+                    json(Response.Status.OK, repository?.lines() ?: """{"source":"none","data":[]}""")
+                }
             session.uri == "/transport/vehicles" && session.method == Method.GET ->
-                authorized(bearer, Scope.TRANSPORT_READ) { json(Response.Status.OK, """{"vehicles":[]}""") }
+                authorized(bearer, Scope.TRANSPORT_READ) {
+                    json(Response.Status.OK, repository?.vehicles() ?: """{"source":"none","data":[]}""")
+                }
             session.uri == "/transport/stops" && session.method == Method.GET ->
                 authorized(bearer, Scope.TRANSPORT_READ) { json(Response.Status.OK, """{"stops":[]}""") }
             session.uri == "/geo/reverse" && session.method == Method.GET ->
@@ -103,6 +128,25 @@ class LocalServer(
 
     private fun error(status: Response.Status, code: String): Response =
         json(status, """{"error":"$code"}""")
+
+    private fun mimeFor(path: String): String = when (path.substringAfterLast('.', "")) {
+        "html" -> "text/html"
+        "js" -> "text/javascript"
+        "css" -> "text/css"
+        "json", "map" -> "application/json"
+        "png" -> "image/png"
+        "svg" -> "image/svg+xml"
+        "ico" -> "image/x-icon"
+        "woff2" -> "font/woff2"
+        else -> "application/octet-stream"
+    }
+
+    private fun Response.addSecurityHeaders(): Response {
+        addHeader("X-Content-Type-Options", "nosniff")
+        addHeader("Referrer-Policy", "no-referrer")
+        addHeader("Content-Security-Policy", "default-src 'self'; img-src 'self' data: https://*.tile.openstreetmap.org; style-src 'self' 'unsafe-inline'; connect-src 'self'")
+        return this
+    }
 
     private fun addCors(response: Response): Response {
         response.addHeader("Access-Control-Allow-Origin", loopbackOrigin)

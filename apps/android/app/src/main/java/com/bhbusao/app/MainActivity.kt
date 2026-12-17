@@ -7,6 +7,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.appcompat.app.AppCompatActivity
+import com.bhbusao.app.data.TransportRepository
 import com.bhbusao.app.security.Scope
 import com.bhbusao.app.security.TokenStore
 import java.util.EnumSet
@@ -20,7 +21,13 @@ class MainActivity : AppCompatActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        server = LocalServer(tokenStore = tokenStore).also { it.startServer() }
+        server = LocalServer(
+            tokenStore = tokenStore,
+            repository = TransportRepository(applicationContext),
+            assetLoader = { path ->
+                runCatching { assets.open("web$path").use { it.readBytes() } }.getOrNull()
+            },
+        ).also { it.startServer() }
         val origin = server!!.loopbackOrigin
 
         webView = WebView(this)
@@ -40,7 +47,7 @@ class MainActivity : AppCompatActivity() {
                 return !allowed
             }
         }
-        webView.loadUrl("file:///android_asset/web/index.html")
+        webView.loadUrl("$origin/index.html")
     }
 
     /** Delivers a scoped session token to the legitimate WebView only, never via URL. */
