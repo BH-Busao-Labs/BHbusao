@@ -1,35 +1,45 @@
 # BH Busão
 
-Plataforma open source, local-first, de mobilidade urbana para Belo Horizonte/MG. Transporte público em tempo real, mapas, planejamento de viagens e IA local.
+Plataforma open source (MIT), local-first, de mobilidade urbana para Belo Horizonte/MG. Rastreamento de ônibus em tempo real, mapas, planejamento de viagens e IA local.
 
 - Repositório: https://github.com/BH-Busao-Labs/BHbusao
+- Portal: https://bh-busao-labs.github.io/BHbusao/
 - Licença: MIT
 - Escopo: exclusivamente Belo Horizonte/MG
 
 ## Estrutura
 
-- `packages/core` — núcleo de domínio, dados, transporte, geo
-- `apps/web` — aplicação web/PWA
-- `site` — portal institucional (GitHub Pages)
+- `packages/core` — núcleo de domínio, dados (PBH, GTFS), geo, transporte
+- `apps/web` — aplicação Web/PWA (Vite + React + Leaflet)
+- `apps/desktop` — Electron (AppImage, DEB, RPM, NSIS, zip)
+- `apps/android` — app Android nativo (Kotlin, servidor HTTP local)
+- `apps/ios` — app iOS nativo (SwiftUI, MapKit)
+- `site` — portal institucional (Astro, GitHub Pages)
 - `docs` — documentação
 
 ## Desenvolvimento
 
 ```bash
+source ~/.nvm/nvm.sh && nvm use 22
 npm install
 npm run build
 ```
 
+## Comandos por workspace
+
+```bash
+npm run build -w @bhbusao/core
+npm test -w @bhbusao/core
+npm run build -w @bhbusao/web
+npm run build -w @bhbusao/site
+```
+
 ## Fontes de dados
 
-PBH/SUMOB: portal de dados abertos (tempo real de ônibus), horários e itinerários. Ver docs/DATA_SOURCES.md.
+PBH/SUMOB: portal de dados abertos (tempo real de ônibus), horários e itinerários. Endpoints: `https://temporeal.pbh.gov.br/?param=D` (JSON) e `?param=C` (CSV). Conversão de linhas: `bhtrans_bdinha.csv`. Ver `docs/DATA_SOURCES.md`.
 
----
+## Limitações conhecidas
 
-### ☕ Apoie meus projetos
-
-Gostou do meu trabalho? Sua contribuição ajuda a manter e desenvolver softwares, aplicativos, ferramentas digitais e projetos open source.
-
-<a href="https://www.buymeacoffee.com/jonathandebrito" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" style="height: 60px !important;width: 217px !important;" ></a>
-
-**[Pix](https://botapix.com/s/jonathandebrito)**
+- Validação real dos endpoints PBH bloqueada por WAF no ambiente do projeto.
+- Android/iOS builds dependem de SDKs (CI).
+- Pacotes não assinados com certificados de produção.
