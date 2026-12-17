@@ -98,53 +98,72 @@ export function planJourney(provider: PlannerProvider, opts: PlanOptions): Plann
     return c ? haversine(c, destCoord) / vmax : 0;
   };
 
-  const best = new Map<string, { t: number; rides: number }>();
+  // Multi-label per (stop, rides): with maxWait the boarding window is
+  // [t + buffer, t + maxWait], so a later arrival can catch departures an
+  // earlier one cannot and vice versa. The only safe dominance is when the
+  // earlier label's window already reaches windowEnd.
+  interface Label { t: number; key: string }
+  interface QState { stop: string; t: number; rides: number; key: string; f: number }
+  const labels = new Map<string, Label[]>();
   const parent = new Map<string, { from: string; leg: PlannedLeg }>();
-  const expandedTrips = new Set<string>();
-  const heap = new MinHeap<{ stop: string; t: number; rides: number; f: number }>();
-  best.set(opts.origin, { t: opts.departureSec, rides: 0 });
-  heap.push({ stop: opts.origin, t: opts.departureSec, rides: 0, f: opts.departureSec + h(opts.origin) });
+  const expanded = new Set<string>();
+  const heap = new MinHeap<QState>();
+  let labelSeq = 0;
 
-  let found: { stop: string; t: number; rides: number } | null = null;
+  const addLabel = (stop: string, t: number, rides: number, fromKey: string | null, leg: PlannedLeg | null) => {
+    const group = `${stop}|${rides}`;
+    const list = labels.get(group);
+    if (list) {
+      for (const l of list) {
+        if (l.t === t) return; // identical arrival: same future
+        if (l.t <= t && l.t + maxWait >= windowEnd) return; // dominated only near windowEnd
+      }
+    }
+    const key = `${group}#${labelSeq++}`;
+    labels.set(group, list ? [...list, { t, key }] : [{ t, key }]);
+    if (fromKey && leg) parent.set(key, { from: fromKey, leg });
+    heap.push({ stop, t, rides, key, f: t + h(stop) });
+  };
+
+  addLabel(opts.origin, opts.departureSec, 0, null, null);
+  let found: QState | null = null;
+
   while (heap.size) {
     const st = heap.pop()!;
-    const b = best.get(st.stop);
-    if (!b || b.t !== st.t) continue;
-    if (st.t > windowEnd) break;
-    if (st.stop === opts.destination) { found = { stop: st.stop, t: st.t, rides: st.rides }; break; }
+    const live = labels.get(`${st.stop}|${st.rides}`);
+    if (!live || !live.some((l) => l.key === st.key)) continue; // stale entry
+    // f is ordered by t + h (h >= 0): never break on t, a later entry may still be valid.
+    if (st.t > windowEnd) continue;
+    if (st.stop === opts.destination) { found = st; break; }
     if (st.rides >= maxRides) continue;
 
     const firstBoard = st.rides === 0 && st.t === opts.departureSec;
     const boardAfter = firstBoard ? st.t : st.t + buffer;
     const maxDep = Math.min(windowEnd, st.t + maxWait);
     for (const c of provider.connectionsFrom(st.stop, boardAfter, maxDep)) {
-      if (expandedTrips.has(c.tripId)) continue;
-      expandedTrips.add(c.tripId);
+      if (expanded.has(`${c.tripId}|${st.key}`)) continue;
+      expanded.add(`${c.tripId}|${st.key}`);
+      let expected = c.fromStop;
       for (const leg of provider.tripConnections(c.tripId, c.dep)) {
+        if (leg.fromStop !== expected) break; // discontinuous sequence: never invent a jump
+        expected = leg.toStop;
         if (leg.arr > windowEnd) break;
-        const nrides = st.rides + 1;
-        const cur = best.get(leg.toStop);
-        if (cur === undefined || leg.arr < cur.t) {
-          best.set(leg.toStop, { t: leg.arr, rides: nrides });
-          parent.set(leg.toStop, {
-            from: st.stop,
-            leg: { tripId: c.tripId, boardStop: st.stop, alightStop: leg.toStop, dep: c.dep, arr: leg.arr },
-          });
-          heap.push({ stop: leg.toStop, t: leg.arr, rides: nrides, f: leg.arr + h(leg.toStop) });
-        }
+        addLabel(leg.toStop, leg.arr, st.rides + 1, st.key, {
+          tripId: c.tripId, boardStop: st.stop, alightStop: leg.toStop, dep: c.dep, arr: leg.arr,
+        });
       }
     }
   }
   if (!found) return null;
 
   const legs: PlannedLeg[] = [];
-  let cur = found.stop;
+  let curKey: string | null = found.key;
   const seen = new Set<string>();
-  while (cur !== opts.origin && parent.has(cur) && !seen.has(cur)) {
-    seen.add(cur);
-    const p = parent.get(cur)!;
+  while (curKey && parent.has(curKey) && !seen.has(curKey)) {
+    seen.add(curKey);
+    const p: { from: string; leg: PlannedLeg } = parent.get(curKey)!;
     legs.unshift(p.leg);
-    cur = p.from;
+    curKey = p.from;
   }
   // Merge consecutive connections of the same trip into a single ride.
   const merged: PlannedLeg[] = [];
