@@ -11,7 +11,9 @@ let serviceProcess = null;
 let mainWindow = null;
 
 function servicePaths() {
-  const base = path.join(__dirname, "..", "service");
+  const base = app.isPackaged
+    ? path.join(process.resourcesPath, "app.asar.unpacked", "service")
+    : path.join(__dirname, "..", "service");
   return {
     entry: path.join(base, "scripts", "local-api.mjs"),
     web: path.join(base, "web"),
