@@ -14,8 +14,10 @@ Atualizado em 2026-12-17.
 | Desktop Linux AppImage/DEB/RPM x64+ARM64 | Linux | APROVADO (build + smoke AppImage) | `desktop.yml` artifact desktop-linux |
 | Desktop Windows NSIS x64+ARM64 | Windows | APROVADO (build + instalação silenciosa/desinstalação) | `desktop.yml` artifact desktop-windows |
 | Desktop macOS Intel+ARM64 | macOS | APROVADO (build + verificação de bundle/lipo) | `desktop.yml` artifact desktop-macos |
+| Desktop execução GUI real | Desktop | NÃO TESTADO | smoke AppImage apenas |
 | Android APK debug/release + AAB | Android | APROVADO (build; release não assinado) | `android.yml` artefatos |
 | Android servidor local (tokens, rate limit, CORS, Host/Origin) | Android | APROVADO (testes unitários + 11 testes instrumentados em emulador) | `TokenStoreTest`, `RateLimiterTest`, `LocalServerInstrumentedTest` |
+| Android UI compartilhada via servidor local | Android | APROVADO (build) | WebView carrega `apps/web` servido por `127.0.0.1`; dados PBH via `TransportRepository` com cache |
 | Android assinatura de release | Android | BLOQUEADO POR DEPENDÊNCIA EXTERNA | keystore não fornecido |
 | Android mapas nativos | Android | NÃO TESTADO | pendente |
 | iOS/iPadOS nativo | iOS | APROVADO (compilação simulador+dispositivo e 5 XCTest) | `ios.yml` |
