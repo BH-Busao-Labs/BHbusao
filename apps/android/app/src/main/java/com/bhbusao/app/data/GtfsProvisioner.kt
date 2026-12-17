@@ -141,6 +141,10 @@ class GtfsProvisioner(context: Context) {
         }
     }
 
+    private fun pragma(db: SQLiteDatabase, sql: String) {
+        db.rawQuery(sql, null).use { it.moveToFirst() }
+    }
+
     private fun sha256Of(file: File): String {
         val md = MessageDigest.getInstance("SHA-256")
         FileInputStream(file).use { input ->
@@ -175,20 +179,20 @@ class GtfsProvisioner(context: Context) {
         val db = SQLiteDatabase.openOrCreateDatabase(out, null)
         try {
             // The temporary base is disposable: no journal cost, redo on any failure.
-            db.execSQL("PRAGMA journal_mode = OFF")
-            db.execSQL("PRAGMA synchronous = OFF")
-            db.execSQL("PRAGMA temp_store = MEMORY")
-            db.execSQL(
-                """
-                CREATE TABLE routes (route_id TEXT PRIMARY KEY, short_name TEXT, long_name TEXT, route_type TEXT);
-                CREATE TABLE stops (stop_id TEXT PRIMARY KEY, code TEXT, name TEXT, lat REAL, lon REAL);
-                CREATE TABLE trips (trip_id TEXT PRIMARY KEY, route_id TEXT, service_id TEXT, headsign TEXT, direction INTEGER, shape_id TEXT);
-                CREATE TABLE stop_times (trip_id TEXT, stop_id TEXT, seq INTEGER, arrival INTEGER, departure INTEGER);
-                CREATE TABLE calendar (service_id TEXT PRIMARY KEY, mon INT, tue INT, wed INT, thu INT, fri INT, sat INT, sun INT, start TEXT, end TEXT);
-                CREATE TABLE calendar_dates (service_id TEXT, date TEXT, exception INT);
-                CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT);
-                """.trimIndent(),
-            )
+            // PRAGMAs go through rawQuery: some return a column and execSQL rejects those.
+            pragma(db, "PRAGMA journal_mode = OFF")
+            pragma(db, "PRAGMA synchronous = OFF")
+            pragma(db, "PRAGMA temp_store = MEMORY")
+            // One statement per execSQL: Android prepares only the first of a multi-statement string.
+            for (sql in listOf(
+                "CREATE TABLE routes (route_id TEXT PRIMARY KEY, short_name TEXT, long_name TEXT, route_type TEXT)",
+                "CREATE TABLE stops (stop_id TEXT PRIMARY KEY, code TEXT, name TEXT, lat REAL, lon REAL)",
+                "CREATE TABLE trips (trip_id TEXT PRIMARY KEY, route_id TEXT, service_id TEXT, headsign TEXT, direction INTEGER, shape_id TEXT)",
+                "CREATE TABLE stop_times (trip_id TEXT, stop_id TEXT, seq INTEGER, arrival INTEGER, departure INTEGER)",
+                "CREATE TABLE calendar (service_id TEXT PRIMARY KEY, mon INT, tue INT, wed INT, thu INT, fri INT, sat INT, sun INT, start TEXT, end TEXT)",
+                "CREATE TABLE calendar_dates (service_id TEXT, date TEXT, exception INT)",
+                "CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT)",
+            )) db.execSQL(sql)
             db.beginTransaction()
             try {
                 ZipInputStream(BufferedInputStream(FileInputStream(zip))).use { zis ->
@@ -298,11 +302,11 @@ class GtfsProvisioner(context: Context) {
                 db.execSQL("CREATE INDEX idx_st_on_trip ON stop_times(trip_id, seq)")
                 // Portable sequence join (no window functions: older Android SQLite).
                 db.execSQL(
+                    "CREATE TABLE connections (trip_id TEXT, service_id TEXT, route_id TEXT, direction INTEGER, " +
+                        "from_stop TEXT, to_stop TEXT, dep INTEGER, arr INTEGER)",
+                )
+                db.execSQL(
                     """
-                    CREATE TABLE connections (
-                      trip_id TEXT, service_id TEXT, route_id TEXT, direction INTEGER,
-                      from_stop TEXT, to_stop TEXT, dep INTEGER, arr INTEGER
-                    );
                     INSERT INTO connections
                     SELECT st.trip_id, t.service_id, t.route_id, t.direction, st.stop_id, nx.stop_id, st.departure, nx.arrival
                     FROM stop_times st
@@ -310,37 +314,35 @@ class GtfsProvisioner(context: Context) {
                     JOIN stop_times nx ON nx.trip_id = st.trip_id AND nx.seq = (
                       SELECT MIN(n2.seq) FROM stop_times n2 WHERE n2.trip_id = st.trip_id AND n2.seq > st.seq
                     )
-                    WHERE st.departure IS NOT NULL AND nx.arrival IS NOT NULL AND nx.arrival >= st.departure;
+                    WHERE st.departure IS NOT NULL AND nx.arrival IS NOT NULL AND nx.arrival >= st.departure
                     """.trimIndent(),
                 )
                 report(84, "materializing departures")
                 db.execSQL(
+                    "CREATE TABLE departures (stop_id TEXT, trip_id TEXT, service_id TEXT, route_id TEXT, " +
+                        "direction INTEGER, headsign TEXT, dep INTEGER, seq INTEGER)",
+                )
+                db.execSQL(
                     """
-                    CREATE TABLE departures (
-                      stop_id TEXT, trip_id TEXT, service_id TEXT, route_id TEXT, direction INTEGER,
-                      headsign TEXT, dep INTEGER, seq INTEGER
-                    );
                     INSERT INTO departures
                     SELECT st.stop_id, st.trip_id, t.service_id, t.route_id, t.direction, t.headsign, st.departure, st.seq
                     FROM stop_times st JOIN trips t ON t.trip_id = st.trip_id
-                    WHERE st.departure IS NOT NULL;
+                    WHERE st.departure IS NOT NULL
                     """.trimIndent(),
                 )
                 db.execSQL("DROP TABLE stop_times")
-                db.execSQL(
-                    """
-                    CREATE INDEX idx_trips_route ON trips(route_id);
-                    CREATE INDEX idx_trips_service ON trips(service_id);
-                    CREATE INDEX idx_conn_dep ON connections(dep);
-                    CREATE INDEX idx_conn_service_dep ON connections(service_id, dep);
-                    CREATE INDEX idx_conn_trip ON connections(trip_id);
-                    CREATE INDEX idx_conn_from_dep ON connections(from_stop, dep);
-                    CREATE INDEX idx_conn_from_service_dep ON connections(from_stop, service_id, dep);
-                    CREATE INDEX idx_dep_stop_service_dep ON departures(stop_id, service_id, dep);
-                    CREATE INDEX idx_dep_stop_dep ON departures(stop_id, dep);
-                    ANALYZE;
-                    """.trimIndent(),
-                )
+                for (sql in listOf(
+                    "CREATE INDEX idx_trips_route ON trips(route_id)",
+                    "CREATE INDEX idx_trips_service ON trips(service_id)",
+                    "CREATE INDEX idx_conn_dep ON connections(dep)",
+                    "CREATE INDEX idx_conn_service_dep ON connections(service_id, dep)",
+                    "CREATE INDEX idx_conn_trip ON connections(trip_id)",
+                    "CREATE INDEX idx_conn_from_dep ON connections(from_stop, dep)",
+                    "CREATE INDEX idx_conn_from_service_dep ON connections(from_stop, service_id, dep)",
+                    "CREATE INDEX idx_dep_stop_service_dep ON departures(stop_id, service_id, dep)",
+                    "CREATE INDEX idx_dep_stop_dep ON departures(stop_id, dep)",
+                )) db.execSQL(sql)
+                db.execSQL("ANALYZE")
                 db.setTransactionSuccessful()
             } finally {
                 db.endTransaction()
