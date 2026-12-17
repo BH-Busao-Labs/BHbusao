@@ -8,10 +8,10 @@ Implementado em `apps/android` (Kotlin + NanoHTTPD), bind exclusivo em `127.0.0.
 - **Origin**: quando presente, deve ser `http://127.0.0.1:<porta>` (a WebView legítima).
 - **Tokens**: 32 bytes de `SecureRandom`, Base64URL, com escopos (`transport:read`, `geo:read`, `trip:plan`, `admin`), validade (15 min), renovação (`/admin/rotate`) e revogação (`/admin/revoke`, `revokeAll` no `onDestroy`).
 - **Rate limiting**: janela deslizante por IP cliente (120 req/min).
-- **Limites**: corpo máximo 64 KiB; `Content-Type` JSON obrigatório quando presente.
+- **Limites**: corpo máximo 64 KiB; `Content-Type` JSON obrigatório quando houver corpo.
 - **CORS**: restrito à origem loopback; `Vary: Origin`; `Cache-Control: no-store`; `X-Content-Type-Options: nosniff`.
 - **Autorização por endpoint**.
-- **WebView**: `file:///android_asset/` e loopback permitidos; navegação externa bloqueada; token entregue via `JavascriptInterface` (nunca em URL); `allowFileAccess=false`, `allowContentAccess=false`.
+- **WebView**: apenas `file:///android_asset/` e loopback; navegação externa bloqueada; token entregue via `JavascriptInterface` (nunca em URL); `allowFileAccess=false`, `allowContentAccess=false`.
 - **Rede**: `network_security_config` permite cleartext somente para `127.0.0.1`.
 
 ## Endpoints
@@ -29,6 +29,6 @@ Implementado em `apps/android` (Kotlin + NanoHTTPD), bind exclusivo em `127.0.0.
 
 ## Testes
 
-Testes unitários JVM: `TokenStoreTest`, `RateLimiterTest` (executados no CI, `gradle testDebugUnitTest`).
-
-Pendente: testes instrumentados em dispositivo/emulador (acesso de outras apps, portas, WebView, ciclo de vida) a executar em ambiente Android real.
+- Unitários JVM: `TokenStoreTest` (8), `RateLimiterTest` (3) — verdes no CI.
+- Instrumentados em emulador API 29: `LocalServerInstrumentedTest` (11 casos) — verdes no CI.
+- Pendente: testes em dispositivo físico (acesso de outras apps, portas, ciclo de vida).
