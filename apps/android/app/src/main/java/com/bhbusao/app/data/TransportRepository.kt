@@ -32,6 +32,23 @@ class TransportRepository(context: Context) {
         transform = ::csvToJson,
     )
 
+    /** NL -> (public line, name) from the cached bhtrans_bdlinha conversion; empty when absent. */
+    fun lineMap(): Map<Int, Pair<String, String>> {
+        if (!linesFile.exists()) return emptyMap()
+        val out = HashMap<Int, Pair<String, String>>()
+        try {
+            val arr = JSONArray(linesFile.readText())
+            for (i in 0 until arr.length()) {
+                val o = arr.optJSONObject(i) ?: continue
+                val nl = o.optInt("nl", -1)
+                if (nl >= 0) out[nl] = o.optString("line") to o.optString("name")
+            }
+        } catch (e: Exception) {
+            return emptyMap()
+        }
+        return out
+    }
+
     private fun envelope(url: String, cache: File, transform: (String) -> String): String {
         val fetched = try {
             val body = httpGet(url)

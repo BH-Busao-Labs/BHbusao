@@ -21,10 +21,13 @@ jobs:
       - run: npm ci
       - run: npm run build -w @bhbusao/web
       - run: rm -rf apps/android/app/src/main/assets/web && mkdir -p apps/android/app/src/main/assets/web && cp -r apps/web/dist/* apps/android/app/src/main/assets/web/
-      - working-directory: apps/android
-        run: gradle testDebugUnitTest --no-daemon
-      - working-directory: apps/android
-        run: gradle assembleDebug assembleRelease bundleRelease --no-daemon
+      - name: Unit tests
+        working-directory: apps/android
+        # Maven Central sometimes answers 429; retry only transient resolution errors.
+        run: bash ../../scripts/gradle-ci-retry.sh gradle testDebugUnitTest --no-daemon
+      - name: Assemble APK/AAB
+        working-directory: apps/android
+        run: bash ../../scripts/gradle-ci-retry.sh gradle assembleDebug assembleRelease bundleRelease --no-daemon
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -67,7 +70,7 @@ jobs:
           profile: pixel_2
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
-          script: gradle -p apps/android connectedDebugAndroidTest --no-daemon
+          script: bash scripts/gradle-ci-retry.sh gradle -p apps/android connectedDebugAndroidTest --no-daemon
       - uses: actions/upload-artifact@v4
         if: always()
         with:

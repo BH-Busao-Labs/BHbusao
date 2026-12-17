@@ -16,7 +16,10 @@ class PlannerTest {
     )
 
     private fun plan(origin: String, dest: String, dep: Int, buffer: Int = 0): PlannedJourney? =
-        Planner.planJourney(connections, origin, dest, dep, 4, 86400, 86400, buffer)
+        Planner.planJourney(
+            InMemoryPlannerProvider(connections),
+            PlanOptions(origin, dest, dep, maxRides = 4, windowSec = 86400, maxWaitSec = 86400, transferBufferSec = buffer),
+        )
 
     @Test fun directAndTransfer() {
         val j = plan("A", "D", 35900)!!
@@ -46,20 +49,49 @@ class PlannerTest {
     }
 }
 
-/** maxWait dominance: an earlier arrival (waiting past maxWait) must NOT block a
- *  later arrival that can still catch the only departure to the destination. */
+/**
+ * maxWait dominance regression: two labels at the SAME (stop, rides) pair.
+ * The earlier one (36080 at B) has already waited past maxWait and cannot board G,
+ * while the later one (36700 at B, produced by the long ride Y2) can.
+ * Keeping only the minimum arrival per (stop, rides) returns null here.
+ */
 class PlannerMaxWaitTest {
     private val connections = listOf(
-        Connection("F", "A", "B", 36000, 36060),          // early arrival at B 10:01
-        Connection("G", "B", "D", 36700, 37000),          // dep 10:11:40 (> maxWait 60s from 10:01)
-        Connection("H", "A", "B", 36600, 36690),          // later arrival at B 10:11:30
+        Connection("X", "A", "C", 36000, 36010),
+        Connection("Y1", "C", "B", 36020, 36080),
+        Connection("Y2", "C", "B", 36050, 36700),
+        Connection("G", "B", "D", 36700, 37000),
     )
 
-    @Test fun laterArrivalStillCatchesDepartureBlockedForEarlier() {
-        val j = Planner.planJourney(connections, "A", "D", 36000, 4, 86400, 60, 0)!!
-        // F cannot board G (10:11:40 - 10:01:00 = 640s > maxWait 60s), so the journey
-        // must use H: arrival 37000, not an invented earlier connection.
+    @Test fun laterArrivalWithSameRidesStillCatchesDeparture() {
+        val j = Planner.planJourney(
+            InMemoryPlannerProvider(connections),
+            PlanOptions("A", "D", 36000, maxRides = 4, windowSec = 86400, maxWaitSec = 60, transferBufferSec = 0),
+        )!!
         assertEquals(37000, j.arrivalSec)
-        assertEquals(listOf("H"), j.legs.map { it.tripId })
+        assertEquals(listOf("X", "Y2", "G"), j.legs.map { it.tripId })
+        assertEquals(2, j.transfers)
+    }
+}
+
+/**
+ * A later label is NOT dominated just because it is within maxWait of an earlier
+ * one: the earlier label's boarding window ends at t1+maxWait, the later one's at
+ * t2+maxWait. Here Q departs after P1's window but inside P2's.
+ */
+class PlannerMaxWaitWindowTest {
+    private val connections = listOf(
+        Connection("P1", "A", "C", 36000, 36300), // at C 36300: can board until 39900
+        Connection("P2", "A", "C", 36500, 37000), // at C 37000: can board until 40600
+        Connection("Q", "C", "D", 40000, 40500), // only reachable from P2
+    )
+
+    @Test fun laterLabelInsideEarlierWindowStillNeeded() {
+        val j = Planner.planJourney(
+            InMemoryPlannerProvider(connections),
+            PlanOptions("A", "D", 36000, maxRides = 4, windowSec = 86400, maxWaitSec = 3600, transferBufferSec = 0),
+        )!!
+        assertEquals(40500, j.arrivalSec)
+        assertEquals(listOf("P2", "Q"), j.legs.map { it.tripId })
     }
 }

@@ -23,3 +23,13 @@
 - `scripts/prepare-desktop-service.mjs` monta o bundle `apps/desktop/service` (local-api + core dist + web build) incluído no pacote.
 - Fixtures compartilhadas em `tests/fixtures/planner-fixtures.json` + teste TS (`fixtures.test.mjs`) com 5 casos (direto/transbordo, sem serviço, buffer, pós-meia-noite, inalcançável).
 - RPM: script agora extrai do AppImage se unpacked ausente; stderr do rpmbuild visível; validação exige 2 RPMs e confere arquitetura interna.
+
+## 2026-12-17 (rodada 4) — Planejador Android ligado ao SQLite, à API local e ao app
+- `Planner.kt` (Android): refatorado para `PlannerProvider` sob demanda + `PriorityQueue`. Multi-rótulo por `(stop, rides)` corrigido: com `maxWait`, a janela de embarque é `[t+buffer, t+maxWait]` e um rótulo posterior NÃO é dominado por um anterior (regressão coberta em `PlannerMaxWaitWindowTest`; a única poda segura é quando a janela do rótulo anterior já alcança `windowEnd`). Pais por chave de estado; continuidade real da viagem; sem heurística arbitrária (Dijkstra temporal).
+- `GtfsDatabase.kt` (Android): acesso somente-leitura à base operacional real (esquema do importador), com `activeServices(date)` (calendar + calendar_dates), conexões/sequência/partidas indexadas sob demanda, catálogo e `PlannerSqliteProvider`. Nenhuma consulta carrega as tabelas completas.
+- `GtfsProvisioner.kt` (Android): aquisição automática do GTFS oficial (`GTFSBHTRANS.zip`), importação streaming para SQLite temporário, materialização de `connections`/`departures` com SQL portátil (sem window functions), índices, `integrity_check`, SHA-256, troca atômica com backup/rollback e recuperação de interrupção. O APK não embute o banco.
+- Validação: SQL portátil comparado com a base real (400 viagens, 17.965 conexões, 0 diferenças); algoritmo multi-rótulo espelhado em Node com os 7 cenários dos testes Kotlin (todos batem).
+- `LocalServer.kt` (Android): `/api/v1/{status,lines,stops,stops/:id/departures,plan,vehicles}` compatíveis com `scripts/local-api.mjs`, usando a base SQLite e o planner Kotlin; autenticação/escopos/Host/Origin/127.0.0.1 preservados. `VehicleFeed.kt` normaliza o feed PBH (NL via bdlinha, idade/estado, janela de 10 min, limites de BH).
+- Testes: JVM puros (`GtfsProvisionerTest`, `VehicleFeedTest`) + instrumentado `GtfsDatabaseTest` (esquema real, calendário/exceções, consultas indexadas, catálogo).
+- CI: `scripts/gradle-ci-retry.sh` repete apenas falhas transitórias de resolução (Maven Central 429), sem mascarar falhas reais.
+- Próximo: validar o run Android, portar a correção multi-rótulo para `astar.ts` com as mesmas fixtures compartilhadas e concluir provisionamento/UI de progresso; depois iOS (PlanCore + SQLite + SwiftUI).
