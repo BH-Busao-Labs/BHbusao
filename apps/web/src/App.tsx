@@ -6,6 +6,8 @@ import MapPage from "./pages/MapPage";
 import Trip from "./pages/Trip";
 import Favorites from "./pages/Favorites";
 import Settings from "./pages/Settings";
+import LineDetail from "./pages/LineDetail";
+import StopDetail from "./pages/StopDetail";
 
 export default function App() {
   return (
@@ -26,7 +28,9 @@ export default function App() {
           <Route path="/" element={<Home />} />
           <Route path="/map" element={<MapPage />} />
           <Route path="/lines" element={<Lines />} />
+          <Route path="/lines/:id" element={<LineDetail />} />
           <Route path="/stops" element={<Stops />} />
+          <Route path="/stops/:id" element={<StopDetail />} />
           <Route path="/trip" element={<Trip />} />
           <Route path="/favorites" element={<Favorites />} />
           <Route path="/settings" element={<Settings />} />

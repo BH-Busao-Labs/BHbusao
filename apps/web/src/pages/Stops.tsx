@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 
 interface StopVM { stop_id: string; code: string; name: string; lat: number; lon: number; }
 
@@ -29,7 +30,7 @@ export default function Stops() {
       <div style={{ maxHeight: "60vh", overflow: "auto" }}>
         {filtered.slice(0, 300).map((s) => (
           <div key={s.stop_id} style={{ padding: ".4rem 0", borderBottom: "1px solid #eee" }}>
-            <strong>{s.name}</strong>
+            <Link to={`/stops/${s.stop_id}`}><strong>{s.name}</strong></Link>
             {s.code ? <span className="muted"> · código {s.code}</span> : null}
             <div className="muted">{s.lat.toFixed(5)}, {s.lon.toFixed(5)}</div>
           </div>

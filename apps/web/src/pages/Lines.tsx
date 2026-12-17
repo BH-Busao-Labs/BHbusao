@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 
 interface RouteVM { route_id: string; short_name: string; long_name: string; trips: number; }
 
@@ -30,7 +31,7 @@ export default function Lines() {
       <div style={{ maxHeight: "60vh", overflow: "auto" }}>
         {filtered.slice(0, 300).map((l) => (
           <div key={l.route_id} style={{ padding: ".4rem 0", borderBottom: "1px solid #eee" }}>
-            <strong>{l.short_name}</strong> — {l.long_name} <span className="muted">({l.trips} viagens)</span>
+            <Link to={`/lines/${l.route_id}`}><strong>{l.short_name}</strong></Link> — {l.long_name} <span className="muted">({l.trips} viagens)</span>
           </div>
         ))}
       </div>

@@ -6,7 +6,7 @@
   "types": "dist/index.d.ts",
   "scripts": {
     "build": "tsc -b",
-    "test": "node tests/pbh.test.mjs",
+    "test": "node tests/pbh.test.mjs && node tests/csa.test.mjs",
     "lint": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {},
