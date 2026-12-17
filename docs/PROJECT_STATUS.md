@@ -5,7 +5,7 @@ Atualizado em 2026-12-17.
 | Requisito | Plataforma | Status | Evidência |
 |---|---|---|---|
 | Núcleo de domínio | Core | APROVADO | `packages/core` build + testes unitários (CI verde) |
-| Adaptadores PBH | Core | PARCIALMENTE IMPLEMENTADO | parsers `?param=D`/`?param=C` e `bhtrans_bdlinha.csv`; acesso real bloqueado por WAF no ambiente |
+| Adaptadores PBH | Core | PARCIALMENTE IMPLEMENTADO | parsers `?param=D`/`?param=C` e `bhtrans_bdinha.csv`; acesso real bloqueado por WAF no ambiente |
 | Web app | Web | APROVADO | `apps/web` build + typecheck (CI verde) |
 | Portal institucional | Web (Pages) | APROVADO | https://bh-busao-labs.github.io/BHbusao/ |
 | CI/CD | GitHub | APROVADO | workflows `ci`, `deploy-site`, `desktop`, `android`, `ios` |
