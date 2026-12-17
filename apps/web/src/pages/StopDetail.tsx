@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import L from "leaflet";
 import { apiFetch } from "../lib/bridge";
-import { fmtSec, loadRoutes, loadStopRoutes, loadStops } from "../lib/gtfs";
+import { fmtSec, isFavorite, loadRoutes, loadStopRoutes, loadStops, toggleFavorite } from "../lib/gtfs";
 import type { RouteVM, StopVM } from "../lib/gtfs";
 
 interface Departure { dep: number; trip_id: string; direction: number; headsign: string; route_id: string; short_name: string; long_name: string; }
@@ -17,6 +17,7 @@ export default function StopDetail() {
   const [stop, setStop] = useState<StopVM | null>(null);
   const [routes, setRoutes] = useState<RouteVM[]>([]);
   const [status, setStatus] = useState("Carregando...");
+  const [fav, setFav] = useState(false);
   const [deps, setDeps] = useState<Departure[] | null>(null);
   const [depMsg, setDepMsg] = useState("");
   const [date, setDate] = useState(todayBrt());
@@ -32,6 +33,7 @@ export default function StopDetail() {
         const ids = new Set(stopRoutes[id] ?? []);
         setRoutes(allRoutes.filter((r) => ids.has(r.route_id)));
         setStatus("");
+        setFav(isFavorite("stop", id));
       })
       .catch(() => setStatus("Base GTFS local indisponível."));
   }, [id]);
@@ -59,6 +61,7 @@ export default function StopDetail() {
     <div className="card">
       <Link to="/stops">← Paradas</Link>
       <h2>{stop?.name ?? id} {status && <span className="muted">{status}</span>}</h2>
+      {stop && <button onClick={() => { if (!id) return; toggleFavorite("stop", id, stop.name); setFav(isFavorite("stop", id)); }} aria-pressed={fav}>{fav ? "★ Remover dos favoritos" : "☆ Favoritar parada"}</button>}
       {stop && (
         <>
           <p className="muted">{stop.code ? `Código ${stop.code} · ` : ""}Coordenadas {stop.lat.toFixed(6)}, {stop.lon.toFixed(6)}</p>

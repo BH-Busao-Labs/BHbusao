@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import L from "leaflet";
-import { fmtSec, loadLineDetails, loadRoutes, loadStops } from "../lib/gtfs";
+import { fmtSec, isFavorite, loadLineDetails, loadRoutes, loadStops, toggleFavorite } from "../lib/gtfs";
 import type { DirectionDetail, RouteVM, StopVM } from "../lib/gtfs";
 
 export default function LineDetail() {
@@ -11,6 +11,7 @@ export default function LineDetail() {
   const [stops, setStops] = useState<Map<string, StopVM>>(new Map());
   const [sel, setSel] = useState(0);
   const [status, setStatus] = useState("Carregando...");
+  const [fav, setFav] = useState(false);
   const mapRef = useRef<HTMLDivElement>(null);
   const mapObj = useRef<L.Map | null>(null);
   const layer = useRef<L.LayerGroup | null>(null);
@@ -23,6 +24,7 @@ export default function LineDetail() {
         setDirs(details[id] ?? []);
         setStops(new Map(st.map((s) => [s.stop_id, s])));
         setStatus("");
+        setFav(isFavorite("line", id));
       })
       .catch(() => setStatus("Base GTFS local indisponível."));
   }, [id]);
@@ -57,6 +59,7 @@ export default function LineDetail() {
     <div className="card">
       <Link to="/lines">← Linhas</Link>
       <h2>{route ? `${route.short_name} — ${route.long_name}` : id} {status && <span className="muted">{status}</span>}</h2>
+      <button onClick={() => { if (!id) return; setFav(isFavorite("line", id)); toggleFavorite("line", id, route ? `${route.short_name} — ${route.long_name}` : id); setFav(isFavorite("line", id)); }} aria-pressed={fav}>{fav ? "★ Remover dos favoritos" : "☆ Favoritar linha"}</button>
       {dirs.length > 1 && (
         <div className="row" style={{ marginBottom: ".5rem" }}>
           {dirs.map((x, i) => (

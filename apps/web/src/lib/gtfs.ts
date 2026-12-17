@@ -28,3 +28,20 @@ export function fmtSec(sec: number | null): string {
   const m = Math.floor((sec % 3600) / 60);
   return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
 }
+
+// Favorites and trip history persisted locally (privacy: never sent to any server).
+export interface FavoriteVM { kind: "line" | "stop"; id: string; label: string; createdAt: number; }
+const FAV_KEY = "bhbusao.favorites";
+export function loadFavorites(): FavoriteVM[] {
+  try { return JSON.parse(localStorage.getItem(FAV_KEY) || "[]") as FavoriteVM[]; } catch { return []; }
+}
+export function toggleFavorite(kind: "line" | "stop", id: string, label: string): FavoriteVM[] {
+  const list = loadFavorites();
+  const i = list.findIndex((f) => f.kind === kind && f.id === id);
+  if (i >= 0) list.splice(i, 1); else list.unshift({ kind, id, label, createdAt: Date.now() });
+  try { localStorage.setItem(FAV_KEY, JSON.stringify(list.slice(0, 100))); } catch { /* storage unavailable */ }
+  return list;
+}
+export function isFavorite(kind: "line" | "stop", id: string): boolean {
+  return loadFavorites().some((f) => f.kind === kind && f.id === id);
+}
