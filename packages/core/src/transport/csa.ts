@@ -18,6 +18,8 @@ export interface CsaQuery {
   maxTransfers?: number;
   /** Extra seconds needed to walk between two distinct stops when changing. */
   transferBufferSec?: number;
+  /** Set when connections are already ordered by departure (streaming input). */
+  preSorted?: boolean;
 }
 
 export interface CsaLeg {
@@ -41,7 +43,9 @@ export interface CsaJourney {
 export function planCsa(query: CsaQuery): CsaJourney | null {
   const maxTransfers = query.maxTransfers ?? 4;
   const buffer = query.transferBufferSec ?? 0;
-  const conns = [...query.connections].sort((a, b) => a.dep - b.dep || a.arr - b.arr);
+  const conns = query.preSorted
+    ? query.connections
+    : [...query.connections].sort((a, b) => a.dep - b.dep || a.arr - b.arr);
 
   const arrival = new Map<string, number>();
   const transfers = new Map<string, number>();
