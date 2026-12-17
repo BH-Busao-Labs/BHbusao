@@ -33,3 +33,5 @@
 - Testes: JVM puros (`GtfsProvisionerTest`, `VehicleFeedTest`) + instrumentado `GtfsDatabaseTest` (esquema real, calendário/exceções, consultas indexadas, catálogo).
 - CI: `scripts/gradle-ci-retry.sh` repete apenas falhas transitórias de resolução (Maven Central 429), sem mascarar falhas reais.
 - Próximo: validar o run Android, portar a correção multi-rótulo para `astar.ts` com as mesmas fixtures compartilhadas e concluir provisionamento/UI de progresso; depois iOS (PlanCore + SQLite + SwiftUI).
+- Validação final: CI Android verde em `cdb686b` (unit + instrumentado). E2E `TripEndToEndTest` comprova ZIP GTFS → `GtfsProvisioner` → SQLite → Planner → `/api/v1/plan` no emulador. Causas raiz corrigidas no caminho: referência a função local Kotlin; `execSQL` do Android rejeita statements com colunas (pragmas via `rawQuery`) e executa só o primeiro comando de strings multi-statement (DDL/DML separados).
+- Próxima etapa (iOS): ligar `PlanCore.swift` a um provider SQLite sob demanda, telas SwiftUI de Viagens/Parada/Mapa, próximas partidas, provisionamento inicial e XCTest com as mesmas fixtures compartilhadas.
