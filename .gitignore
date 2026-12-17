@@ -29,3 +29,5 @@ tsconfig.tsbuildinfo
 
 # generated desktop service bundle
 apps/desktop/service/
+
+!tests/fixtures/**/*.log
