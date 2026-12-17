@@ -7,6 +7,11 @@ Atualizado em 2026-12-17.
 | Núcleo de domínio | Core | APROVADO | `packages/core` build + testes unitários (CI verde) |
 | Adaptadores PBH | Core | PARCIALMENTE IMPLEMENTADO | GTFS oficial (52 MB) e bdlinha (2.772 linhas) baixados e processados; feed de coordenadas bloqueado por WAF no ambiente |
 | GTFS oficial importado | Core | APROVADO | 325 rotas, 9.925 paradas, 113.807 viagens, 6,7M stop_times; cobertura em docs/DATA_SOURCES.md |
+| Planejador CSA + calendários (core) | Core | APROVADO (testes + dados reais) | `csa.ts`, `calendar.ts`; 30 consultas benchmark p50 10ms/432ms |
+| Planejador na interface Web/Android/iOS | Cross | PARCIALMENTE IMPLEMENTADO | página Viagens ainda não chama o CSA sobre o SQLite |
+| Próximas partidas por parada (script) | Core | APROVADO (script) | `scripts/next-departures.mjs` 9,5 ms |
+| Próximas partidas na interface | Web/Android/iOS | NÃO TESTADO | pendente |
+| Testes de geometria (shapes inválidos) | Core | NÃO TESTADO | pendente |
 | Web app | Web | APROVADO | `apps/web` build + typecheck (CI verde) |
 | Portal institucional | Web (Pages) | APROVADO | https://bh-busao-labs.github.io/BHbusao/ |
 | CI/CD | GitHub | APROVADO | workflows `ci`, `deploy-site`, `desktop`, `android`, `ios` |

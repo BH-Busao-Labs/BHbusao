@@ -29,18 +29,18 @@ console.log(`serviços ativos em ${date}: ${[...active].join(", ")}`);
 if (active.size === 0) { console.log("nenhum serviço ativo nesta data"); process.exit(0); }
 
 const placeholders = [...active].map(() => "?").join(",");
+// Materialized connections table, indexed by (service_id, dep).
+// Only a bounded time window is scanned (default 8h); the caller can widen it with PLAN_WINDOW_H.
+const windowEnd = departureSec + Number(process.env.PLAN_WINDOW_H ?? 8) * 3600;
 const stmt = db.prepare(`
-  SELECT st.trip_id, st.stop_id AS from_stop, st.departure AS dep,
-         nx.stop_id AS to_stop, nx.arrival AS arr
-  FROM stop_times st
-  JOIN trips t ON t.trip_id = st.trip_id
-  JOIN stop_times nx ON nx.trip_id = st.trip_id
-   AND nx.seq = (SELECT MIN(seq) FROM stop_times x WHERE x.trip_id = st.trip_id AND x.seq > st.seq)
-  WHERE t.service_id IN (${placeholders}) AND st.departure IS NOT NULL AND nx.arrival IS NOT NULL
-  ORDER BY st.departure`);
+  SELECT trip_id, from_stop, to_stop, dep, arr
+  FROM connections
+  WHERE service_id IN (${placeholders}) AND dep >= ? AND dep <= ?
+  ORDER BY dep`);
+console.error(db.prepare(`EXPLAIN QUERY PLAN SELECT trip_id FROM connections WHERE service_id IN (${placeholders}) AND dep >= ? AND dep <= ? ORDER BY dep`).all(...[...active], departureSec, windowEnd).map((r) => r.detail).join(" | "));
 
 function* connections() {
-  for (const r of stmt.iterate(...[...active])) {
+  for (const r of stmt.iterate(...[...active], departureSec, windowEnd)) {
     if (r.arr < r.dep) continue;
     yield { tripId: r.trip_id, fromStop: String(r.from_stop), toStop: String(r.to_stop), dep: r.dep, arr: r.arr };
   }

@@ -96,16 +96,48 @@ let stops = 0;
 }
 db.exec("COMMIT");
 
+// Materialized connections (consecutive stops of each trip) and per-stop departures.
+// One SQL pass each at import time; makes planning and next-departure queries interactive.
+console.error("materializing connections and departures...");
 db.exec(`
+CREATE TABLE connections (
+  trip_id TEXT, service_id TEXT, route_id TEXT, direction INTEGER,
+  from_stop TEXT, to_stop TEXT, dep INTEGER, arr INTEGER
+);
+INSERT INTO connections
+SELECT trip_id, service_id, route_id, direction, stop_id, nxt_stop, departure, nxt_arr
+FROM (
+  SELECT st.trip_id, t.service_id, t.route_id, t.direction, st.stop_id, st.departure,
+         LEAD(st.stop_id) OVER (PARTITION BY st.trip_id ORDER BY st.seq) AS nxt_stop,
+         LEAD(st.arrival) OVER (PARTITION BY st.trip_id ORDER BY st.seq) AS nxt_arr
+  FROM stop_times st JOIN trips t ON t.trip_id = st.trip_id
+) WHERE nxt_stop IS NOT NULL AND departure IS NOT NULL AND nxt_arr IS NOT NULL AND nxt_arr >= departure;
+
+CREATE TABLE departures (
+  stop_id TEXT, trip_id TEXT, service_id TEXT, route_id TEXT, direction INTEGER,
+  headsign TEXT, dep INTEGER, seq INTEGER
+);
+INSERT INTO departures
+SELECT st.stop_id, st.trip_id, t.service_id, t.route_id, t.direction, t.headsign, st.departure, st.seq
+FROM stop_times st JOIN trips t ON t.trip_id = st.trip_id
+WHERE st.departure IS NOT NULL;
+
 CREATE INDEX idx_trips_route ON trips(route_id);
 CREATE INDEX idx_trips_service ON trips(service_id);
 CREATE INDEX idx_st_on_trip ON stop_times(trip_id, seq);
 CREATE INDEX idx_st_on_stop ON stop_times(stop_id);
 CREATE INDEX idx_shapes ON shapes(shape_id, seq);
+CREATE INDEX idx_conn_dep ON connections(dep);
+CREATE INDEX idx_conn_service_dep ON connections(service_id, dep);
+CREATE INDEX idx_conn_trip ON connections(trip_id);
+CREATE INDEX idx_conn_from_dep ON connections(from_stop, dep);
+CREATE INDEX idx_conn_from_service_dep ON connections(from_stop, service_id, dep);
+CREATE INDEX idx_dep_stop_service_dep ON departures(stop_id, service_id, dep);
+CREATE INDEX idx_dep_stop_dep ON departures(stop_id, dep);
 ANALYZE;
 `);
 
-for (const t of ["agency", "routes", "stops", "trips", "stop_times", "shapes", "calendar", "calendar_dates"]) {
+for (const t of ["agency", "routes", "stops", "trips", "stop_times", "shapes", "calendar", "calendar_dates", "connections", "departures"]) {
   const { n } = db.prepare(`SELECT COUNT(*) n FROM ${t}`).get();
   console.log(`${t}: ${n}`);
 }
