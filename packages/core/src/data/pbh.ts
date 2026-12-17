@@ -69,7 +69,10 @@ export function parseRecord(r: RawPbhRecord, now: number): ParsedVehicle | null 
   if (!withinBH({ lat, lon })) return null;
   const age = now - reportedAt;
   if (age > 10 * 60_000 || age < -60_000) return null;
-  const lineCode = (r.NL ?? r.EV ?? "").trim();
+  // NL is the internal line code (converted via bdlinha). EV is NOT used as a
+  // line code fallback: real feeds show EV constant per consortium/operator
+  // while NL varies per line, so missing NL means an unknown line.
+  const lineCode = (r.NL ?? "").trim();
   return {
     sourceVehicleId: nv,
     lineCodeRaw: lineCode,
@@ -90,6 +93,25 @@ export function parseJsonFeed(text: string, now: number): ParsedVehicle[] {
   const out: ParsedVehicle[] = [];
   const seen = new Map<string, ParsedVehicle>();
   for (const r of data) {
+    const p = parseRecord(r, now);
+    if (!p) continue;
+    const prev = seen.get(p.sourceVehicleId);
+    if (!prev || prev.reportedAt < p.reportedAt) seen.set(p.sourceVehicleId, p);
+  }
+  return [...seen.values()];
+}
+
+/** Raw LOG format from the PBH feed: one record per line as `<K=V;K=V;...>`. */
+export function parseLogFeed(text: string, now: number): ParsedVehicle[] {
+  const seen = new Map<string, ParsedVehicle>();
+  for (const line of text.split(/\r?\n/)) {
+    const t = line.trim().replace(/^<|>$/g, "");
+    if (!t) continue;
+    const r: RawPbhRecord = {};
+    for (const part of t.split(";")) {
+      const i = part.indexOf("=");
+      if (i > 0) r[part.slice(0, i).trim()] = part.slice(i + 1).trim();
+    }
     const p = parseRecord(r, now);
     if (!p) continue;
     const prev = seen.get(p.sourceVehicleId);

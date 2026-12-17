@@ -39,3 +39,12 @@ Campos identificados (JSON/CSV): `EV` (código da linha), `HR` (timestamp `yyyyM
 
 - `temporeal.pbh.gov.br` e `portalsumob.pbh.gov.br` retornaram bloqueio WAF/GoCache no ambiente do projeto; a validação real do feed em execução depende de acesso liberado.
 - `ckan.pbh.gov.br` retornou HTTP 503 na coleta; os dados foram obtidos via API datastore em `dados.pbh.gov.br` e do S3.
+
+## Amostras reais do feed convencional (anexos de 2026-12-17)
+
+Arquivos reais analisados (LOG, JSON, CSV; CC-BY PBH):
+- JSON: 18.407 registros, 2.613 veículos distintos (`NV`), `HR` de 2026-12-17 18:39:41 a 18:51:54 (horário local).
+- Descoberta: `EV` veio constante (`105`) em todos os registros, enquanto `NL` varia por linha — portanto `EV` não pode ser usado como número/código de linha; `NL` é convertido via `bhtrans_bdlinha`. Registros sem `NL` (ex.: 390 no JSON) ficam com linha desconhecida (não caem para `EV`).
+- `SV` observado: 1, 2, 0 e 3 (além de ausente em registros sem `NL`).
+- Formatos: JSON (array de objetos), CSV (`;` com espaços após o delimitador, decimal com vírgula) e LOG (`<EV=..;HR=..;...>` por linha).
+- Adaptadores: `parseJsonFeed`, `parseCsvFeed`, `parseLogFeed` em `packages/core/src/data/pbh.ts`, com testes sobre amostras reais (`tests/fixtures/realtime/`).
