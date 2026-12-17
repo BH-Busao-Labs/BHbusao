@@ -4,10 +4,10 @@
 # Usage: scripts/build-rpm.sh <appDir> <version> <outDir> <iconDir> <maintainer> <homepage>
 set -euo pipefail
 
-APPDIR="${1:?appDir}"
+APPDIR="$(cd "${1:?appDir}" && pwd)"
 VERSION="${2:?version}"
-OUTDIR="${3:?outDir}"
-ICONDIR="${4:?iconDir}"
+OUTDIR="$(mkdir -p "${3:?outDir}" && cd "${3:?outDir}" && pwd)"
+ICONDIR="$(cd "${4:?iconDir}" && pwd)"
 MAINTAINER="${5:?maintainer}"
 HOMEPAGE="${6:?homepage}"
 NAME="bh-busao-desktop"
