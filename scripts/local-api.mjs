@@ -11,6 +11,7 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { extname, join, normalize } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { activeServicesOn } from "../packages/core/dist/transport/calendar.js";
+import { parseJsonFeed, parseCsvFeed } from "../packages/core/dist/data/pbh.js";
 import { planJourney } from "../packages/core/dist/transport/astar.js";
 import { parseCalendar, parseCalendarDates } from "../packages/core/dist/data/gtfsImport.js";
 
@@ -101,6 +102,47 @@ function departures(stopId, date, time, limit) {
   return { rows, services: active };
 }
 
+let bdCache = null;
+function bdlinha() {
+  if (bdCache) return bdCache;
+  try { bdCache = JSON.parse(readFileSync(join(WEB_DIR, "data", "bdlinha.json"), "utf8")); } catch { bdCache = {}; }
+  return bdCache;
+}
+
+async function vehicles(res) {
+  const now = Date.now();
+  let parsed = [];
+  let source = null;
+  let error = null;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+  try {
+    const r = await fetch("https://temporeal.pbh.gov.br/?param=D", { signal: controller.signal, headers: { "User-Agent": "BHBusao/0.1 (+https://github.com/BH-Busao-Labs/BHbusao)", Accept: "*/*" } });
+    if (r.ok) {
+      const text = await r.text();
+      parsed = parseJsonFeed(text, now);
+      if (parsed.length > 0) source = "pbh-json";
+    } else { error = `HTTP ${r.status}`; }
+  } catch (e) { error = String(e?.message ?? e); }
+  clearTimeout(timer);
+  const bd = bdlinha();
+  const items = parsed.map((p) => {
+    const conv = bd[p.lineCodeRaw] ?? null;
+    return {
+      id: p.sourceVehicleId,
+      lineCode: p.lineCodeRaw || null,
+      line: conv ? conv.line : null,
+      lineName: conv ? conv.name : null,
+      lat: p.lat, lon: p.lon,
+      bearing: p.bearing ?? null, speedKmh: p.speedMps != null ? Math.round(p.speedMps * 36) / 10 : null,
+      reportedAt: p.reportedAt, ageMs: now - p.reportedAt,
+      freshness: now - p.reportedAt <= 120000 ? "current" : now - p.reportedAt <= 300000 ? "delayed" : "stale",
+      source: "pbh-sumob",
+    };
+  });
+  return json(res, 200, { source: "pbh-sumob", fetchedAt: now, feed: source, available: items.length > 0, error: items.length ? null : error, count: items.length, vehicles: items });
+}
+
 const server = createServer((req, res) => {
   const url = new URL(req.url ?? "/", `http://127.0.0.1:${PORT}`);
   if (url.hostname !== "127.0.0.1") return json(res, 403, { error: "invalid_host" });
@@ -139,6 +181,9 @@ const server = createServer((req, res) => {
     if (depMatch) {
       const r = departures(depMatch[1], url.searchParams.get("date"), url.searchParams.get("time"), Number(url.searchParams.get("limit") ?? 12));
       return json(res, r.error ? 400 : 200, r);
+    }
+    if (url.pathname === "/api/v1/vehicles") {
+      return vehicles(res).catch((e) => json(res, 503, { error: "source_unavailable", detail: String(e?.message ?? e) }));
     }
     if (url.pathname === "/api/v1/plan") {
       const origin = url.searchParams.get("origin") ?? "";
