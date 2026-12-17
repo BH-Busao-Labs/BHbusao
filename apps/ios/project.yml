@@ -25,7 +25,10 @@ targets:
   BHBusaoTests:
     type: bundle.unit-test
     platform: iOS
-    sources: [BHBusaoTests]
+    sources:
+      - path: BHBusaoTests
+      - path: ../../tests/fixtures/planner-fixtures.json
+        buildPhase: resources
     dependencies:
       - target: BHBusao
 schemes:
