@@ -18,7 +18,11 @@ final class TripFlowUITests: XCTestCase {
         // 1-5: first launch detects the missing base, provisions the bundled
         // official-format GTFS and only then shows the tabs.
         let tripsTab = app.tabBars.buttons["Viagens"]
-        XCTAssertTrue(tripsTab.waitForExistence(timeout: 120), "app never became ready")
+        if !tripsTab.waitForExistence(timeout: 120) {
+            let texts = app.staticTexts.allElementsBoundByIndex.map { $0.label }.joined(separator: " | ")
+            XCTFail("app never became ready. texts=[\(texts)] hierarchy=\(app.debugDescription)")
+            return
+        }
         tripsTab.tap()
 
         // 6-10: search and select origin and destination through the UI.
