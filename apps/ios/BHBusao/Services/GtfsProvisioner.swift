@@ -39,11 +39,18 @@ final class GtfsProvisioner {
         return try? JSONDecoder().decode(Meta.self, from: data)
     }
 
-    func provision(progress: @escaping (Int, String) -> Void = { _, _ in }) async throws {
+    func provision(sourceZip: URL? = nil, progress: @escaping (Int, String) -> Void = { _, _ in }) async throws {
         func report(_ p: Int, _ m: String) { progress(p, m) }
         try recover()
-        report(0, "downloading")
-        let sha = try await download()
+        report(0, sourceZip == nil ? "downloading" : "reading_archive")
+        let sha: String
+        if let sourceZip {
+            try? FileManager.default.removeItem(at: zipURL)
+            try FileManager.default.copyItem(at: sourceZip, to: zipURL)
+            sha = try Self.sha256(of: zipURL)
+        } else {
+            sha = try await download()
+        }
         try Task.checkCancellation()
         report(30, "validating")
         let zip = try ZipReader(url: zipURL)
@@ -82,8 +89,12 @@ final class GtfsProvisioner {
         }
         try? FileManager.default.removeItem(at: zipURL)
         try FileManager.default.moveItem(at: tmp, to: zipURL)
-        // Streaming SHA-256 of the downloaded archive (no full-file copy in memory).
-        let handle = try FileHandle(forReadingFrom: zipURL)
+        return try Self.sha256(of: zipURL)
+    }
+
+    /// Streaming SHA-256 of a file (no full-file copy in memory).
+    static func sha256(of url: URL) throws -> String {
+        let handle = try FileHandle(forReadingFrom: url)
         defer { try? handle.close() }
         var hasher = SHA256()
         while let chunk = try handle.read(upToCount: 1 << 20), !chunk.isEmpty { hasher.update(data: chunk) }

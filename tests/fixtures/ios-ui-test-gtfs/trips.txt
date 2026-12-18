@@ -1,0 +1,4 @@
+route_id,service_id,trip_id,trip_headsign,direction_id
+R1,WK,T0,Destino,0
+R2,WK,T1,Conexao,0
+R3,WK,T2,Final,0

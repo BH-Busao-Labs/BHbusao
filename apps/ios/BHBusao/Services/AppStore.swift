@@ -25,8 +25,12 @@ final class AppStore: ObservableObject {
             return
         }
         gtfsState = .preparing
+        if Self.isUiTest && Self.uiTestGtfsURL == nil {
+            gtfsState = .failed("Fixture de UI test ausente")
+            return
+        }
         do {
-            try await provisioner.provision { [weak self] pct, msg in
+            try await provisioner.provision(sourceZip: Self.uiTestGtfsURL) { [weak self] pct, msg in
                 Task { @MainActor [weak self] in
                     self?.gtfsState = .provisioning(pct, msg)
                 }
@@ -83,6 +87,18 @@ final class AppStore: ObservableObject {
     // MARK: - BRT date/time helpers (America/Sao_Paulo, fixed -03:00)
 
     static let brt: TimeZone = TimeZone(secondsFromGMT: -3 * 3600) ?? .current
+
+    /// UI tests launch with `-uiTestGtfs`: bundled tiny GTFS archive, deterministic clock.
+    static var isUiTest: Bool { ProcessInfo.processInfo.arguments.contains("-uiTestGtfs") }
+    static var uiTestGtfsURL: URL? {
+        isUiTest ? Bundle.main.url(forResource: "ios-ui-test-gtfs", withExtension: "zip") : nil
+    }
+    static var nowForUi: Date {
+        guard isUiTest else { return Date() }
+        var c = DateComponents(); c.year = 2026; c.month = 1; c.day = 5; c.hour = 9; c.minute = 30
+        var cal = Calendar(identifier: .gregorian); cal.timeZone = brt
+        return cal.date(from: c) ?? Date()
+    }
 
     static func brtDateString(_ d: Date = Date()) -> String {
         let f = DateFormatter(); f.timeZone = brt; f.dateFormat = "yyyyMMdd"

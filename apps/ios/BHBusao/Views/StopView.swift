@@ -6,7 +6,7 @@ struct StopView: View {
     @EnvironmentObject private var store: AppStore
     @State private var query = ""
     @State private var selected: StopRow?
-    @State private var when = Date()
+    @State private var when = AppStore.nowForUi
     @State private var departures: [DepartureRow] = []
 
     var body: some View {
@@ -30,6 +30,7 @@ struct StopView: View {
                         TextField("Pesquisar parada", text: $query)
                             .autocorrectionDisabled()
                             .textInputAutocapitalization(.never)
+                            .accessibilityIdentifier("stopSearchField")
                         ForEach(store.searchStops(query)) { s in
                             Button {
                                 selected = s
@@ -43,6 +44,7 @@ struct StopView: View {
                                 }
                             }
                             .buttonStyle(.plain)
+                            .accessibilityIdentifier("stopResult-\(s.stopId)")
                         }
                     }
                 }
@@ -62,6 +64,7 @@ struct StopView: View {
                                 Text("\(AppStore.timeString(d.dep)) · \(d.shortName ?? d.routeId)").bold()
                                 Text(d.headsign ?? d.longName ?? "").font(.footnote).foregroundStyle(.secondary)
                             }
+                            .accessibilityIdentifier("departureRow-\(i)")
                         }
                         Text("Horários programados da base GTFS local; não representam posições em tempo real.")
                             .font(.caption)

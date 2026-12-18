@@ -13,7 +13,10 @@ targets:
   BHBusao:
     type: application
     platform: iOS
-    sources: [BHBusao]
+    sources:
+      - path: BHBusao
+      - path: ../../tests/fixtures/ios-ui-test-gtfs.zip
+        buildPhase: resources
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.bhbusao.ios
@@ -31,11 +34,21 @@ targets:
         buildPhase: resources
     dependencies:
       - target: BHBusao
+  BHBusaoUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [BHBusaoUITests]
+    settings:
+      base:
+        TEST_TARGET_NAME: BHBusao
+    dependencies:
+      - target: BHBusao
 schemes:
   BHBusao:
     build:
       targets:
         BHBusao: all
         BHBusaoTests: [test]
+        BHBusaoUITests: [test]
     test:
-      targets: [BHBusaoTests]
+      targets: [BHBusaoTests, BHBusaoUITests]

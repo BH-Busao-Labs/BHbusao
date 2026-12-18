@@ -27,6 +27,7 @@ struct StopPicker: View {
                     .textFieldStyle(.roundedBorder)
                     .autocorrectionDisabled()
                     .textInputAutocapitalization(.never)
+                    .accessibilityIdentifier(title == "Origem" ? "originField" : "destField")
                 ForEach(results) { s in
                     Button {
                         selection = s
@@ -41,6 +42,7 @@ struct StopPicker: View {
                         }
                     }
                     .buttonStyle(.plain)
+                    .accessibilityIdentifier("stopResult-\(s.stopId)")
                 }
             }
         }
@@ -53,7 +55,7 @@ struct TripView: View {
     @State private var destQuery = ""
     @State private var origin: StopRow?
     @State private var dest: StopRow?
-    @State private var when = Date()
+    @State private var when = AppStore.nowForUi
     @State private var result: TripPlanResult?
     @State private var message = ""
 
@@ -70,6 +72,7 @@ struct TripView: View {
                 Section {
                     Button("Planejar viagem") { plan() }
                         .disabled(origin == nil || dest == nil)
+                        .accessibilityIdentifier("planButton")
                     if !message.isEmpty {
                         Text(message).foregroundStyle(.orange).font(.footnote)
                     }
@@ -80,6 +83,7 @@ struct TripView: View {
                             "\(result.legs.count) perna(s) · \(result.transfers) transbordo(s) · chegada \(AppStore.timeString(result.arrivalSec))"
                         )
                         .font(.subheadline).bold()
+                        .accessibilityIdentifier("journeySummary")
                         ForEach(result.legs) { d in
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(routeLabel(d)).bold()
@@ -161,6 +165,7 @@ struct TripMapView: View {
         }
         .frame(height: 240)
         .clipShape(RoundedRectangle(cornerRadius: 12))
+        .accessibilityIdentifier("tripMap")
         .onAppear {
             if let first = points.first {
                 region = MKCoordinateRegion(

@@ -1,0 +1,4 @@
+route_id,route_short_name,route_long_name,route_type
+R1,101,Direta,3
+R2,102,Alimentadora,3
+R3,103,Troncal,3
