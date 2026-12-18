@@ -26,10 +26,25 @@ final class GtfsProvisioner {
     }
 
     init(directory: URL? = nil) {
-        let base = directory ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("BHBusao/gtfs", isDirectory: true)
-        self.directory = base
-        try? FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
+        if let directory {
+            self.directory = directory
+            try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        } else {
+            let fm = FileManager.default
+            let appSupport = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+                .appendingPathComponent("BHBusao/gtfs", isDirectory: true)
+            do {
+                try fm.createDirectory(at: appSupport, withIntermediateDirectories: true)
+                self.directory = appSupport
+            } catch {
+                // Some simulator/test containers reject Application Support; Documents is
+                // the same persistent sandbox and is used instead.
+                let documents = fm.urls(for: .documentDirectory, in: .userDomainMask)[0]
+                    .appendingPathComponent("BHBusao/gtfs", isDirectory: true)
+                try? fm.createDirectory(at: documents, withIntermediateDirectories: true)
+                self.directory = documents
+            }
+        }
     }
 
     func needsProvision() -> Bool { !FileManager.default.fileExists(atPath: databaseURL.path) }
