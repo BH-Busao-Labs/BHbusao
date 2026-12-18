@@ -54,6 +54,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v3
         with:
           gradle-version: 8.7
+      # The WebView E2E loads the real shared UI from the embedded server.
+      - run: npm ci
+      - run: npm run build -w @bhbusao/web
+      - run: rm -rf apps/android/app/src/main/assets/web && mkdir -p apps/android/app/src/main/assets/web && cp -r apps/web/dist/* apps/android/app/src/main/assets/web/
       - name: Start adb server
         run: /usr/local/lib/android/sdk/platform-tools/adb start-server
       - name: Enable KVM
