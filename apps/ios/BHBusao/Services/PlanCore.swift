@@ -1,7 +1,8 @@
 import Foundation
 
-// Shared planner semantics mirroring packages/core (TypeScript).
-// Pure domain logic over GTFS connections; no network or UI dependencies.
+// Shared planner semantics mirroring packages/core (TypeScript) and
+// apps/android Planner.kt. Pure domain logic over GTFS connections; data access
+// is supplied via PlannerProvider (SQLite on device, in-memory lists in tests).
 
 struct PlanConnection: Codable, Equatable {
     let tripId: String
@@ -40,6 +41,83 @@ struct CalendarException: Codable {
     enum CodingKeys: String, CodingKey { case serviceId, date, exception }
 }
 
+/// On-demand data source. Implementations must query only what each expansion needs.
+protocol PlannerProvider {
+    func connectionsFrom(stop: String, afterSec: Int, maxDepSec: Int) -> [PlanConnection]
+    func tripConnections(tripId: String, minDep: Int) -> [PlanConnection]
+}
+
+/// Test/small-input provider; production uses the SQLite-backed provider.
+struct InMemoryPlannerProvider: PlannerProvider {
+    private let byFrom: [String: [PlanConnection]]
+    private let byTrip: [String: [PlanConnection]]
+
+    init(_ connections: [PlanConnection]) {
+        let sorted = connections.sorted { $0.dep != $1.dep ? $0.dep < $1.dep : $0.arr < $1.arr }
+        byFrom = Dictionary(grouping: sorted, by: { $0.fromStop })
+        byTrip = Dictionary(grouping: connections, by: { $0.tripId })
+            .mapValues { $0.sorted { $0.dep < $1.dep } }
+    }
+
+    func connectionsFrom(stop: String, afterSec: Int, maxDepSec: Int) -> [PlanConnection] {
+        (byFrom[stop] ?? []).filter { $0.dep >= afterSec && $0.dep <= maxDepSec }
+    }
+
+    func tripConnections(tripId: String, minDep: Int) -> [PlanConnection] {
+        (byTrip[tripId] ?? []).filter { $0.dep >= minDep }
+    }
+}
+
+private struct PlanState: Equatable {
+    let stop: String
+    let t: Int
+    let rides: Int
+    let key: String
+}
+
+private struct StateHeap {
+    private var items: [PlanState] = []
+    var isEmpty: Bool { items.isEmpty }
+
+    mutating func push(_ value: PlanState) {
+        items.append(value)
+        var i = items.count - 1
+        while i > 0 {
+            let p = (i - 1) / 2
+            if !Self.less(items[i], items[p]) { break }
+            items.swapAt(i, p)
+            i = p
+        }
+    }
+
+    mutating func pop() -> PlanState? {
+        guard !items.isEmpty else { return nil }
+        let top = items[0]
+        let last = items.removeLast()
+        if !items.isEmpty {
+            items[0] = last
+            var i = 0
+            while true {
+                let l = 2 * i + 1, r = l + 1
+                var m = i
+                if l < items.count && Self.less(items[l], items[m]) { m = l }
+                if r < items.count && Self.less(items[r], items[m]) { m = r }
+                if m == i { break }
+                items.swapAt(i, m)
+                i = m
+            }
+        }
+        return top
+    }
+
+    private static func less(_ a: PlanState, _ b: PlanState) -> Bool {
+        if a.t != b.t { return a.t < b.t }
+        if a.stop != b.stop { return a.stop < b.stop }
+        if a.rides != b.rides { return a.rides < b.rides }
+        return a.key < b.key
+    }
+}
+
 enum PlanCore {
     /// Active services on a YYYYMMDD date (Belo Horizonte local date), honoring calendar + exceptions.
     static func activeServices(on date: String, calendar: [CalendarRow], exceptions: [CalendarException]) -> Set<String> {
@@ -48,7 +126,9 @@ enum PlanCore {
         f.timeZone = TimeZone(secondsFromGMT: -3 * 3600)
         f.dateFormat = "yyyyMMdd"
         guard let d = f.date(from: date) else { return [] }
-        let weekday = Calendar(identifier: .gregorian).component(.weekday, from: d) // 1 = Sunday
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(secondsFromGMT: -3 * 3600)
+        let weekday = cal.component(.weekday, from: d) // 1 = Sunday
         var active = Set<String>()
         for c in calendar where date >= c.start && date <= c.end {
             let on: Bool
@@ -70,7 +150,7 @@ enum PlanCore {
         return active
     }
 
-    /// Time-dependent A* earliest-arrival planner (same rules as TypeScript core).
+    /// Backwards-compatible overload for tests/small inputs.
     static func planJourney(
         connections: [PlanConnection],
         origin: String,
@@ -81,59 +161,98 @@ enum PlanCore {
         maxWaitSec: Int = 3600,
         transferBufferSec: Int = 120
     ) -> PlannedJourney? {
+        planJourney(
+            provider: InMemoryPlannerProvider(connections),
+            origin: origin, destination: destination, departureSec: departureSec,
+            maxRides: maxRides, windowSec: windowSec, maxWaitSec: maxWaitSec,
+            transferBufferSec: transferBufferSec
+        )
+    }
+
+    /// Temporal Dijkstra (earliest arrival) with multiple labels per (stop, rides):
+    /// with maxWait the boarding window is [t + buffer, t + maxWait], so neither an
+    /// earlier nor a later arrival dominates the other in general. Parents are
+    /// keyed by the full state key and trip expansion follows the real sequence.
+    static func planJourney(
+        provider: PlannerProvider,
+        origin: String,
+        destination: String,
+        departureSec: Int,
+        maxRides: Int = 4,
+        windowSec: Int = 4 * 3600,
+        maxWaitSec: Int = 3600,
+        transferBufferSec: Int = 120
+    ) -> PlannedJourney? {
         let windowEnd = departureSec + windowSec
-        let sorted = connections.sorted { $0.dep != $1.dep ? $0.dep < $1.dep : $0.arr < $1.arr }
-        var byFrom: [String: [PlanConnection]] = [:]
-        var byTrip: [String: [PlanConnection]] = [:]
-        for c in sorted { byFrom[c.fromStop, default: []].append(c); byTrip[c.tripId, default: []].append(c) }
-
-        var best: [String: (t: Int, rides: Int)] = [origin: (departureSec, 0)]
+        var labels: [String: [(t: Int, key: String)]] = [:]
         var parent: [String: (from: String, leg: PlannedLeg)] = [:]
-        var expandedTrips = Set<String>()
-        var heap: [(stop: String, t: Int, rides: Int)] = [(origin, departureSec, 0)]
-        var found: (stop: String, t: Int, rides: Int)?
+        var expanded = Set<String>()
+        var heap = StateHeap()
+        var seq = 0
 
-        func popMin() -> (stop: String, t: Int, rides: Int)? {
-            guard !heap.isEmpty else { return nil }
-            var mi = 0
-            for i in 1..<heap.count where heap[i].t < heap[mi].t { mi = i }
-            return heap.remove(at: mi)
+        func addLabel(_ stop: String, _ t: Int, _ rides: Int, _ fromKey: String?, _ leg: PlannedLeg?) {
+            let group = "\(stop)|\(rides)"
+            if let list = labels[group] {
+                for l in list {
+                    if l.t == t { return } // identical arrival: same future
+                    // Safe dominance: the earlier window already reaches windowEnd.
+                    if l.t <= t && l.t + maxWaitSec >= windowEnd { return }
+                }
+            }
+            let key = "\(group)#\(seq)"
+            seq += 1
+            labels[group, default: []].append((t, key))
+            if let fromKey, let leg { parent[key] = (fromKey, leg) }
+            heap.push(PlanState(stop: stop, t: t, rides: rides, key: key))
         }
-        while let st = popMin() {
-            guard let b = best[st.stop], b.t == st.t else { continue }
-            if st.t > windowEnd { break }
+
+        addLabel(origin, departureSec, 0, nil, nil)
+        var found: PlanState?
+
+        while let st = heap.pop() {
+            guard let live = labels["\(st.stop)|\(st.rides)"],
+                  live.contains(where: { $0.key == st.key }) else { continue } // stale entry
+            if st.t > windowEnd { continue }
             if st.stop == destination { found = st; break }
             if st.rides >= maxRides { continue }
+
             let firstBoard = st.rides == 0 && st.t == departureSec
             let boardAfter = firstBoard ? st.t : st.t + transferBufferSec
             let maxDep = min(windowEnd, st.t + maxWaitSec)
-            for c in byFrom[st.stop] ?? [] where c.dep >= boardAfter && c.dep <= maxDep {
-                if expandedTrips.contains(c.tripId) { continue }
-                expandedTrips.insert(c.tripId)
-                for leg in byTrip[c.tripId] ?? [] where leg.dep >= c.dep {
+            for c in provider.connectionsFrom(stop: st.stop, afterSec: boardAfter, maxDepSec: maxDep) {
+                if !expanded.insert("\(c.tripId)|\(st.key)").inserted { continue }
+                var expected = c.fromStop
+                for leg in provider.tripConnections(tripId: c.tripId, minDep: c.dep) {
+                    if leg.fromStop != expected { break } // discontinuous sequence: never invent a jump
+                    expected = leg.toStop
                     if leg.arr > windowEnd { break }
-                    let nrides = st.rides + 1
-                    if let cur = best[leg.toStop], leg.arr >= cur.t { continue }
-                    best[leg.toStop] = (leg.arr, nrides)
-                    parent[leg.toStop] = (st.stop, PlannedLeg(tripId: c.tripId, boardStop: st.stop, alightStop: leg.toStop, dep: c.dep, arr: leg.arr))
-                    heap.append((leg.toStop, leg.arr, nrides))
+                    addLabel(
+                        leg.toStop, leg.arr, st.rides + 1, st.key,
+                        PlannedLeg(tripId: c.tripId, boardStop: st.stop, alightStop: leg.toStop, dep: c.dep, arr: leg.arr)
+                    )
                 }
             }
         }
+
         guard let f = found else { return nil }
         var legs: [PlannedLeg] = []
-        var cur = f.stop
+        var curKey: String? = f.key
         var seen = Set<String>()
-        while cur != origin, let p = parent[cur], !seen.contains(cur) {
-            seen.insert(cur)
+        while let k = curKey, let p = parent[k], !seen.contains(k) {
+            seen.insert(k)
             legs.insert(p.leg, at: 0)
-            cur = p.from
+            curKey = p.from
         }
         var merged: [PlannedLeg] = []
         for l in legs {
             if let last = merged.last, last.tripId == l.tripId {
-                merged[merged.count - 1] = PlannedLeg(tripId: last.tripId, boardStop: last.boardStop, alightStop: l.alightStop, dep: last.dep, arr: l.arr)
-            } else { merged.append(l) }
+                merged[merged.count - 1] = PlannedLeg(
+                    tripId: last.tripId, boardStop: last.boardStop,
+                    alightStop: l.alightStop, dep: last.dep, arr: l.arr
+                )
+            } else {
+                merged.append(l)
+            }
         }
         return PlannedJourney(legs: merged, arrivalSec: f.t, transfers: max(0, merged.count - 1))
     }
