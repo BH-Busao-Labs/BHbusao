@@ -428,7 +428,15 @@ final class ZipReader {
 
     /// Streaming raw-DEFLATE inflate (ZIP uses RFC 1951, i.e. Compression's .zlib mode).
     private func inflate(_ raw: Data, expected: Int, to handle: FileHandle) throws {
-        var stream = compression_stream(dst_ptr: nil, dst_size: 0, src_ptr: nil, src_size: 0, state: nil)
+        // C struct fields are non-optional: placeholder buffers, replaced before each process call.
+        let initOut = UnsafeMutablePointer<UInt8>.allocate(capacity: 1)
+        let initIn = UnsafeMutablePointer<UInt8>.allocate(capacity: 1)
+        defer { initOut.deallocate(); initIn.deallocate() }
+        var stream = compression_stream(
+            dst_ptr: initOut, dst_size: 0,
+            src_ptr: UnsafePointer(initIn), src_size: 0,
+            state: nil
+        )
         guard compression_stream_init(&stream, COMPRESSION_STREAM_DECODE, COMPRESSION_ZLIB) == COMPRESSION_STATUS_OK else {
             throw ZipError.invalidArchive
         }
