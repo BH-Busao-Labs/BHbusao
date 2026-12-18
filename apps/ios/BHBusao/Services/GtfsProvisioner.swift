@@ -296,11 +296,13 @@ final class GtfsProvisioner {
     private func verify() throws {
         guard let db = GtfsDatabase.open(tmpURL) else { throw ZipError.invalidArchive }
         defer { db.close() }
-        guard db.integrityOk() else { throw ZipError.invalidArchive }
+        guard db.integrityOk() else {
+            throw NSError(domain: "BHBusao", code: 10, userInfo: [NSLocalizedDescriptionKey: "Base importada corrompida (integrity_check)"])
+        }
         let counts = db.counts()
         for table in ["stops", "routes", "trips", "connections", "departures"]
         where (counts[table] ?? 0) == 0 {
-            throw ZipError.invalidArchive
+            throw NSError(domain: "BHBusao", code: 11, userInfo: [NSLocalizedDescriptionKey: "Base importada sem dados em \(table)"])
         }
     }
 
@@ -533,35 +535,41 @@ final class ZipReader {
 private final class SQLiteWriter {
     private var db: OpaquePointer?
 
+    private func err(_ what: String) -> Error {
+        let code = db.map { Int(sqlite3_errcode($0)) } ?? -1
+        let msg = db.map { String(cString: sqlite3_errmsg($0)) } ?? "banco indisponível"
+        return NSError(domain: "BHBusaoSQLite", code: code, userInfo: [NSLocalizedDescriptionKey: "SQLite \(what): \(msg) (código \(code))"])
+    }
+
     init(url: URL) throws {
         guard sqlite3_open_v2(url.path, &db, SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE, nil) == SQLITE_OK else {
-            throw ZipError.invalidArchive
+            throw err("open")
         }
     }
 
     deinit { if let db { sqlite3_close(db) } }
 
     func close() throws {
-        guard sqlite3_close(db) == SQLITE_OK else { throw ZipError.invalidArchive }
+        guard sqlite3_close(db) == SQLITE_OK else { throw err("close") }
         db = nil
     }
 
     func exec(_ sql: String) throws {
         guard sqlite3_exec(db, sql, nil, nil, nil) == SQLITE_OK else {
-            throw ZipError.invalidArchive
+            throw err("exec \(sql.prefix(80))")
         }
     }
 
     func prepare(_ sql: String) throws -> OpaquePointer {
         var stmt: OpaquePointer?
         guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK, let s = stmt else {
-            throw ZipError.invalidArchive
+            throw err("prepare \(sql.prefix(80))")
         }
         return s
     }
 
     func step(_ s: OpaquePointer) throws {
-        guard sqlite3_step(s) == SQLITE_DONE else { throw ZipError.invalidArchive }
+        guard sqlite3_step(s) == SQLITE_DONE else { throw err("step") }
     }
 
     func bindText(_ s: OpaquePointer, _ i: Int32, _ v: String?) {
