@@ -74,7 +74,7 @@ final class GtfsDatabase {
         f.timeZone = TimeZone(secondsFromGMT: -3 * 3600)
         f.dateFormat = "yyyyMMdd"
         var cal = Calendar(identifier: .gregorian)
-        cal.timeZone = TimeZone(secondsFromGMT: -3 * 3600)
+        cal.timeZone = TimeZone(secondsFromGMT: -3 * 3600)!
         let weekday = f.date(from: date).map { cal.component(.weekday, from: $0) } ?? 1 // 1 = Sunday
         var active = Set<String>()
         rows("SELECT service_id, mon, tue, wed, thu, fri, sat, sun, start, end FROM calendar", []) { s in

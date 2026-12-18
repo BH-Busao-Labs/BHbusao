@@ -127,7 +127,7 @@ enum PlanCore {
         f.dateFormat = "yyyyMMdd"
         guard let d = f.date(from: date) else { return [] }
         var cal = Calendar(identifier: .gregorian)
-        cal.timeZone = TimeZone(secondsFromGMT: -3 * 3600)
+        cal.timeZone = TimeZone(secondsFromGMT: -3 * 3600)!
         let weekday = cal.component(.weekday, from: d) // 1 = Sunday
         var active = Set<String>()
         for c in calendar where date >= c.start && date <= c.end {
