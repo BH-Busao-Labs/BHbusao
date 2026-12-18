@@ -41,6 +41,7 @@ final class GtfsProvisioner {
 
     func provision(sourceZip: URL? = nil, sourceZipData: Data? = nil, progress: @escaping (Int, String) -> Void = { _, _ in }) async throws {
         func report(_ p: Int, _ m: String) { progress(p, m) }
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         try recover()
         report(0, sourceZipData != nil || sourceZip != nil ? "reading_archive" : "downloading")
         let sha: String
