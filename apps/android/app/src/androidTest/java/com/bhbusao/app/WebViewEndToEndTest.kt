@@ -180,14 +180,30 @@ class WebViewEndToEndTest {
     /// Navigates through the rendered navigation link (not by mutating the URL directly).
     private fun openTripPage(scenario: ActivityScenario<MainActivity>) {
         val nav = "document.querySelector('a[href=\"#/trip\"]')"
-        waitForJs(scenario, 20_000, "$nav !== null") { it == "true" }
-        assertEquals("ok", evalJsValue(scenario, "(function () { var a = $nav; if (!a) return 'missing'; a.click(); return 'ok'; })();"))
         try {
+            waitForJs(scenario, 20_000, "$nav !== null") { it == "true" }
+            assertEquals("ok", evalJsValue(scenario, "(function () { var a = $nav; if (!a) return 'missing'; a.click(); return 'ok'; })();"))
             waitForJs(scenario, 20_000, "document.getElementById('origin') !== null") { it == "true" }
         } catch (e: AssertionError) {
-            val body = evalJs(scenario, "document.body.innerText") ?: ""
-            throw AssertionError("${e.message}; body=$body", e)
+            val diag = evalJs(
+                scenario,
+                """
+                JSON.stringify({
+                  root: (document.getElementById('root') || {}).innerHTML ? document.getElementById('root').innerHTML.slice(0, 400) : null,
+                  scripts: [].slice.call(document.querySelectorAll('script')).map(function (s) { return s.src; }),
+                  resources: performance.getEntriesByType('resource').map(function (e) { return e.name; }).slice(-12)
+                })
+                """.trimIndent(),
+            ) ?: ""
+            throw AssertionError("${e.message}; diag=$diag; logs=${logcatTail()}", e)
         }
+    }
+
+    private fun logcatTail(): String {
+        val pfd = InstrumentationRegistry.getInstrumentation().uiAutomation
+            .executeShellCommand("logcat -d -t 400 -s BHBusaoWeb chromium")
+        return android.os.ParcelFileDescriptor.AutoCloseInputStream(pfd)
+            .bufferedReader().use { it.readText() }.takeLast(4000)
     }
 
     private fun waitForWebUi(scenario: ActivityScenario<MainActivity>) {
