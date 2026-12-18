@@ -41,3 +41,12 @@
 - iOS: `PlanCore.swift` portado para multi-rótulo com `PlannerProvider` (mesma semântica de Kotlin/TS, `maxWait`, pais por estado, continuidade de viagem, fila binária) e fuso fixo no calendário; `GtfsDatabase.swift` (SQLite3 C API) com serviços ativos, conexões/sequência/partidas indexadas sob demanda, catálogo e `PlannerSQLiteProvider`; `GtfsProvisioner.swift` com leitor ZIP próprio (Compression), SHA-256 (CryptoKit), importação streaming, materialização portátil, índices, `integrity_check`, VACUUM, troca atômica/rollback/recuperação e metadados de proveniência; testes XCTest do provider, do planner via SQLite e dos parsers CSV/tempo.
 - Estado: runs iOS anteriores falharam por capacidade de runner macOS (infra) e por erros de compilação Swift já corrigidos (`TimeZone` opcional, ponteiros de `compression_stream`); validação do run final pendente por fila do runner.
 - Próximo: ligar `GtfsProvisioner`/`GtfsDatabase` ao `AppStore` e às telas SwiftUI (Viagens, Parada, Mapa), XCUITest e paridade Android/iOS.
+
+## 2026-12-18 (rodada 6) — iOS integrado ao AppStore e às telas SwiftUI
+- `AppStore.swift`: ciclo único da base local (`GtfsState`: preparando/provisionando(%,etapa)/pronto/falha), abertura do SQLite após validação estrutural, provisionamento automático com progresso real, erro com nova tentativa, e consultas de catálogo (`searchStops`/`stop`), planejamento (`planTrip` → `PlannerSQLiteProvider` + `PlanCore`, com rota/sentido e nomes de paradas) e próximas partidas com as mesmas regras de calendário.
+- `ContentView.swift`: a interface só abre quando a base está pronta (portão de dados); tela de bootstrap com etapas reais (sem percentual inventado), mensagem de erro e "Tentar novamente"; novas abas Viagens e Paradas.
+- `TripView.swift`: busca/seleção de origem e destino, data/hora, planejamento no SQLite real, pernas com linha/sentido/embarque/desembarque/transbordos e mapa MapKit do itinerário.
+- `StopView.swift`: identificação, código, coordenadas, próximas partidas por data, destinos/sentidos e aviso de que são horários programados (não tempo real).
+- `GtfsDatabase.swift`: `stop(id:)` e `schemaIsValid()` (checagem estrutural barata) e `StopRow: Identifiable`.
+- Estado do CI iOS: runs recentes bloqueados por capacidade de runner macOS ("not acquired by Runner of type hosted") após `aa1ff2e`; validação pendente quando houver runner. Android segue verde (build + instrumentado).
+- Próximo: XCTest/XCUITest do fluxo SwiftUI, teste do progresso de provisionamento e paridade de fixtures entre TS/Kotlin/Swift.

@@ -1,3 +1,4 @@
+import Foundation
 import SwiftUI
 
 /// Stop details + scheduled next departures from the same SQLite calendar rules as the planner.
