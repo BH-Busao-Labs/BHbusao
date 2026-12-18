@@ -11,6 +11,10 @@ final class TripFlowUITests: XCTestCase {
         continueAfterFailure = false
         app = XCUIApplication()
         app.launchArguments = ["-uiTestGtfs"]
+        if let zip = Bundle(for: TripFlowUITests.self).url(forResource: "ios-ui-test-gtfs", withExtension: "zip"),
+           let data = try? Data(contentsOf: zip) {
+            app.launchEnvironment["BHBUSAO_UI_TEST_GTFS_B64"] = data.base64EncodedString()
+        }
         app.launch()
     }
 

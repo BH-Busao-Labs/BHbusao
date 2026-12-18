@@ -91,7 +91,19 @@ final class AppStore: ObservableObject {
     /// UI tests launch with `-uiTestGtfs`: bundled tiny GTFS archive, deterministic clock.
     static var isUiTest: Bool { ProcessInfo.processInfo.arguments.contains("-uiTestGtfs") }
     static var uiTestGtfsURL: URL? {
-        isUiTest ? Bundle.main.url(forResource: "ios-ui-test-gtfs", withExtension: "zip") : nil
+        guard isUiTest else { return nil }
+        if let url = Bundle.main.url(forResource: "ios-ui-test-gtfs", withExtension: "zip"),
+           FileManager.default.fileExists(atPath: url.path) {
+            return url
+        }
+        // Fallback: the UI test runner passes the archive through the environment.
+        if let b64 = ProcessInfo.processInfo.environment["BHBUSAO_UI_TEST_GTFS_B64"],
+           let data = Data(base64Encoded: b64) {
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent("ios-ui-test-gtfs.zip")
+            try? data.write(to: url)
+            return url
+        }
+        return nil
     }
     static var nowForUi: Date {
         guard isUiTest else { return Date() }

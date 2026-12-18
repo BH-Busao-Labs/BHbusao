@@ -34,7 +34,10 @@ targets:
   BHBusaoUITests:
     type: bundle.ui-testing
     platform: iOS
-    sources: [BHBusaoUITests]
+    sources:
+      - path: BHBusaoUITests
+      - path: BHBusao/Resources/ios-ui-test-gtfs.zip
+        buildPhase: resources
     settings:
       base:
         TEST_TARGET_NAME: BHBusao
