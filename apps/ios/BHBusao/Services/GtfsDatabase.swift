@@ -19,12 +19,13 @@ struct RouteRow {
     let longName: String?
 }
 
-struct StopRow {
+struct StopRow: Identifiable {
     let stopId: String
     let code: String?
     let name: String
     let lat: Double?
     let lon: Double?
+    var id: String { stopId }
 }
 
 struct TripRoute {
@@ -191,6 +192,25 @@ final class GtfsDatabase {
             }
         }
         return out
+    }
+
+    func stop(id: String) -> StopRow? {
+        var out: StopRow?
+        rows("SELECT stop_id, code, name, lat, lon FROM stops WHERE stop_id = ?", [id]) { s in
+            if let sid = text(s, 0), let name = text(s, 2) {
+                out = StopRow(stopId: sid, code: text(s, 1), name: name, lat: double(s, 3), lon: double(s, 4))
+            }
+        }
+        return out
+    }
+
+    /// Cheap structural check (no full-table scans) before using the base.
+    func schemaIsValid() -> Bool {
+        var tables = Set<String>()
+        rows("SELECT name FROM sqlite_master WHERE type = 'table'", []) { s in
+            if let n = text(s, 0) { tables.insert(n) }
+        }
+        return ["stops", "routes", "trips", "calendar", "connections", "departures"].allSatisfy { tables.contains($0) }
     }
 
     func stopName(stopId: String) -> String? {
