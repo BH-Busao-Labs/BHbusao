@@ -62,3 +62,9 @@
 - `README.md` atualizado (arquitetura, documentação, comandos por workspace, Android/iOS, fontes, limitações).
 - Site: `docs.astro` com link para a referência de módulos e correção de URLs; `about.astro` ampliada com a arquitetura em resumo.
 - Validação: `npm run build -w @bhbusao/site` concluído (13 páginas).
+
+## 2026-12-18 (rodada 9) — Paridade do planejador, testes e aprofundamento do site
+- `docs/PLANNER_PARITY.md` criado: especificação da semântica compartilhada TS/Kotlin/Swift (entrada, contrato do provedor, dominância, janela de embarque, buffer, continuidade, pais por estado, fusão de pernas, fixtures e como adicionar casos).
+- `docs/TESTING.md` criado: matriz de suítes por plataforma, cobertura de cada arquivo de teste, CI e convenções.
+- Site: `docs.astro` com novos links e cartões de provisionamento (pipeline completo) e segurança/privacidade; `features.astro` detalhando planejamento (continuidade, pais, fusão, 24h, inalcançável) e tempo real (`current`/`delayed`/`stale`/`unavailable`, crosswalk `NL`, última posição conhecida).
+- Validação: build Astro do site; docs referenciados existem no repositório.

@@ -19,6 +19,9 @@ import Layout from "../layouts/Layout.astro";
       <li>Estados não dominados por parada e quantidade de viagens (chegadas posteriores que ainda alcançam outras partidas são preservadas).</li>
       <li>Espera máxima configurável, buffer apenas na troca de veículo e janela de planejamento.</li>
       <li>Pernas com linha, sentido, paradas de embarque/desembarque e horários.</li>
+      <li>Expansão pela sequência real de conexões da viagem, com parada na primeira descontinuidade.</li>
+      <li>Reconstrução do caminho por estado completo e fusão de pernas consecutivas da mesma viagem.</li>
+      <li>Horários acima de 24h, calendários com exceções e destinos inalcançáveis tratados sem exceção.</li>
       <li>Equivalência entre TypeScript, Kotlin e Swift pelas mesmas fixtures.</li>
     </ul>
 
@@ -30,9 +33,11 @@ import Layout from "../layouts/Layout.astro";
 
     <h2>Tempo real</h2>
     <ul>
-      <li>Parsers do feed oficial PBH em JSON, CSV e LOG.</li>
-      <li>Identificação do veículo e da linha pelo <code>NL</code>, com idade da posição e estado (atual, atrasado, antigo, indisponível).</li>
-      <li>Última posição conhecida preservada, nunca apresentada como ao vivo.</li>
+      <li>Parsers do feed oficial PBH em JSON, CSV e LOG, com filtro geográfico de Belo Horizonte e janela de 10 minutos.</li>
+      <li>Identificação do veículo e da linha pelo <code>NL</code> (crosswalk oficial), com idade da posição calculada a partir da medição.</li>
+      <li>Estado explícito por posição: <code>current</code> (atual), <code>delayed</code> (atrasada), <code>stale</code> (antiga) e <code>unavailable</code> (indisponível) — dados antigos nunca aparecem como ao vivo.</li>
+      <li>Última posição conhecida preservada e exibida como tal quando a fonte está indisponível.</li>
+      <li>Nenhuma associação de linha ou endereço é inventada quando o crosswalk não identifica a linha.</li>
     </ul>
 
     <h2>Plataformas</h2>

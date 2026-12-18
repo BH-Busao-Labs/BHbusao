@@ -11,6 +11,8 @@ import Layout from "../layouts/Layout.astro";
     <ul>
       <li><a href="https://github.com/BH-Busao-Labs/BHbusao/blob/main/docs/MODULES.md">Referência de módulos</a> — Mapa fiel de arquivos e responsabilidades de cada plataforma.</li>
       <li><a href="https://github.com/BH-Busao-Labs/BHbusao/blob/main/docs/ARCHITECTURE.md">Arquitetura</a> — monorepo, núcleo compartilhado, plataformas, provisionamento e segurança.</li>
+      <li><a href="https://github.com/BH-Busao-Labs/BHbusao/blob/main/docs/PLANNER_PARITY.md">Paridade do planejador</a> — a mesma semântica em TypeScript, Kotlin e Swift, com fixtures compartilhadas.</li>
+      <li><a href="https://github.com/BH-Busao-Labs/BHbusao/blob/main/docs/TESTING.md">Testes e validação</a> — matriz de suítes, cobertura e execução por plataforma.</li>
       <li><a href="https://github.com/BH-Busao-Labs/BHbusao/blob/main/docs/DATA_SOURCES.md">Fontes de dados</a> — GTFS, tempo real, conversão de linhas, licenças.</li>
       <li><a href="https://github.com/BH-Busao-Labs/BHbusao/blob/main/docs/DATA_QUALITY.md">Qualidade dos dados</a> — validações, correspondências e evidências.</li>
       <li><a href="https://github.com/BH-Busao-Labs/BHbusao/blob/main/docs/BUILD.md">Build</a> e <a href="https://github.com/BH-Busao-Labs/BHbusao/blob/main/README.md">README</a>.</li>
@@ -40,6 +42,37 @@ import Layout from "../layouts/Layout.astro";
       validação de Host/Origin) serve a interface compartilhada e a API local para a WebView.
       No iOS, a interface SwiftUI acessa o SQLite nativo diretamente.
     </p>
+  </div>
+
+  <div class="card">
+    <h2>Provisionamento dos dados oficiais</h2>
+    <p>
+      Android (<code>GtfsProvisioner.kt</code>) e iOS (<code>GtfsProvisioner.swift</code>)
+      seguem o mesmo pipeline lógico:
+    </p>
+    <ol>
+      <li>Download HTTPS do <code>GTFSBHTRANS.zip</code> oficial, com progresso real por etapa.</li>
+      <li>Validação do SHA-256 e do ZIP (rotas, viagens, paradas, horários e calendário ou exceções).</li>
+      <li>Importação em streaming para um SQLite temporário, com tabelas base e metadados de proveniência.</li>
+      <li>Materialização de <code>connections</code> e <code>departures</code> com SQL portátil (sem funções de janela), validada contra o importador Node.</li>
+      <li>Índices, <code>ANALYZE</code>, <code>VACUUM</code> e <code>integrity_check</code>.</li>
+      <li>Troca atômica da base, com backup <code>.bak</code>, rollback e recuperação de interrupções.</li>
+    </ol>
+    <p>
+      A última base válida nunca é destruída por uma falha de atualização. O usuário abre o
+      app, o provisionamento ocorre automaticamente e nenhum arquivo precisa ser copiado à mão.
+    </p>
+  </div>
+
+  <div class="card">
+    <h2>Segurança e privacidade</h2>
+    <ul>
+      <li>Serviços locais escutam apenas em <code>127.0.0.1</code>.</li>
+      <li>Token bearer de sessão com escopos, TTL, renovação e revogação; nunca em URL.</li>
+      <li>Validação de <code>Host</code> e <code>Origin</code>, CORS restrito e rate limit.</li>
+      <li>Sem backend próprio, sem Firebase/Supabase/VPS e sem coleta de dados pessoais.</li>
+      <li>Funciona offline depois da primeira sincronização dos dados oficiais.</li>
+    </ul>
   </div>
 
   <div class="card">
