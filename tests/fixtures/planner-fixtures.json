@@ -119,6 +119,153 @@
       "toStop": "ALD",
       "dep": 36000,
       "arr": 36500
+    },
+    {
+      "tripId": "RND0",
+      "fromStop": "R3",
+      "toStop": "R4",
+      "dep": 37186,
+      "arr": 37330
+    },
+    {
+      "tripId": "RND0",
+      "fromStop": "R4",
+      "toStop": "R0",
+      "dep": 37582,
+      "arr": 38461
+    },
+    {
+      "tripId": "RND1",
+      "fromStop": "R2",
+      "toStop": "R3",
+      "dep": 37065,
+      "arr": 37901
+    },
+    {
+      "tripId": "RND1",
+      "fromStop": "R3",
+      "toStop": "R5",
+      "dep": 38388,
+      "arr": 38740
+    },
+    {
+      "tripId": "RND2",
+      "fromStop": "R5",
+      "toStop": "R1",
+      "dep": 37418,
+      "arr": 38097
+    },
+    {
+      "tripId": "RND2",
+      "fromStop": "R1",
+      "toStop": "R2",
+      "dep": 38513,
+      "arr": 39304
+    },
+    {
+      "tripId": "RND2",
+      "fromStop": "R2",
+      "toStop": "R0",
+      "dep": 39879,
+      "arr": 40431
+    },
+    {
+      "tripId": "RND2",
+      "fromStop": "R0",
+      "toStop": "R3",
+      "dep": 40814,
+      "arr": 41615
+    },
+    {
+      "tripId": "RND3",
+      "fromStop": "R1",
+      "toStop": "R4",
+      "dep": 37253,
+      "arr": 37758
+    },
+    {
+      "tripId": "RND3",
+      "fromStop": "R4",
+      "toStop": "R2",
+      "dep": 38155,
+      "arr": 38771
+    },
+    {
+      "tripId": "RND3",
+      "fromStop": "R2",
+      "toStop": "R0",
+      "dep": 39358,
+      "arr": 39506
+    },
+    {
+      "tripId": "RND4",
+      "fromStop": "R2",
+      "toStop": "R1",
+      "dep": 36512,
+      "arr": 37405
+    },
+    {
+      "tripId": "RND4",
+      "fromStop": "R1",
+      "toStop": "R0",
+      "dep": 37780,
+      "arr": 38157
+    },
+    {
+      "tripId": "RND4",
+      "fromStop": "R0",
+      "toStop": "R3",
+      "dep": 38380,
+      "arr": 38557
+    },
+    {
+      "tripId": "RND4",
+      "fromStop": "R3",
+      "toStop": "R4",
+      "dep": 38782,
+      "arr": 39558
+    },
+    {
+      "tripId": "RND5",
+      "fromStop": "R1",
+      "toStop": "R0",
+      "dep": 36472,
+      "arr": 36818
+    },
+    {
+      "tripId": "RND5",
+      "fromStop": "R0",
+      "toStop": "R5",
+      "dep": 37212,
+      "arr": 38010
+    },
+    {
+      "tripId": "RND6",
+      "fromStop": "R5",
+      "toStop": "R1",
+      "dep": 36409,
+      "arr": 37048
+    },
+    {
+      "tripId": "RND6",
+      "fromStop": "R1",
+      "toStop": "R4",
+      "dep": 37593,
+      "arr": 38213
+    },
+    {
+      "tripId": "RND6",
+      "fromStop": "R4",
+      "toStop": "R2",
+      "dep": 38396,
+      "arr": 38538
+    },
+    {
+      "tripId": "RND6",
+      "fromStop": "R2",
+      "toStop": "R0",
+      "dep": 39037,
+      "arr": 39470
     }
   ],
   "cases": [
@@ -134,8 +281,20 @@
       "expectedArrivalSec": 37200,
       "expectedTransfers": 1,
       "expectedLegs": [
-        { "tripId": "T1", "boardStop": "A", "alightStop": "B", "dep": 36000, "arr": 36300 },
-        { "tripId": "T3", "boardStop": "B", "alightStop": "D", "dep": 36600, "arr": 37200 }
+        {
+          "tripId": "T1",
+          "boardStop": "A",
+          "alightStop": "B",
+          "dep": 36000,
+          "arr": 36300
+        },
+        {
+          "tripId": "T3",
+          "boardStop": "B",
+          "alightStop": "D",
+          "dep": 36600,
+          "arr": 37200
+        }
       ]
     },
     {
@@ -163,7 +322,13 @@
       "expectedArrivalSec": 37400,
       "expectedTransfers": 0,
       "expectedLegs": [
-        { "tripId": "T2", "boardStop": "A", "alightStop": "D", "dep": 36100, "arr": 37400 }
+        {
+          "tripId": "T2",
+          "boardStop": "A",
+          "alightStop": "D",
+          "dep": 36100,
+          "arr": 37400
+        }
       ]
     },
     {
@@ -178,7 +343,13 @@
       "expectedArrivalSec": 87600,
       "expectedTransfers": 0,
       "expectedLegs": [
-        { "tripId": "T4", "boardStop": "C", "alightStop": "D", "dep": 87000, "arr": 87600 }
+        {
+          "tripId": "T4",
+          "boardStop": "C",
+          "alightStop": "D",
+          "dep": 87000,
+          "arr": 87600
+        }
       ]
     },
     {
@@ -206,7 +377,13 @@
       "expectedArrivalSec": 36900,
       "expectedTransfers": 0,
       "expectedLegs": [
-        { "tripId": "T1", "boardStop": "A", "alightStop": "C", "dep": 36000, "arr": 36900 }
+        {
+          "tripId": "T1",
+          "boardStop": "A",
+          "alightStop": "C",
+          "dep": 36000,
+          "arr": 36900
+        }
       ]
     },
     {
@@ -221,9 +398,27 @@
       "expectedArrivalSec": 37000,
       "expectedTransfers": 2,
       "expectedLegs": [
-        { "tripId": "M1", "boardStop": "MWA", "alightStop": "MWC", "dep": 36000, "arr": 36010 },
-        { "tripId": "M3", "boardStop": "MWC", "alightStop": "MWB", "dep": 36050, "arr": 36700 },
-        { "tripId": "M4", "boardStop": "MWB", "alightStop": "MWD", "dep": 36700, "arr": 37000 }
+        {
+          "tripId": "M1",
+          "boardStop": "MWA",
+          "alightStop": "MWC",
+          "dep": 36000,
+          "arr": 36010
+        },
+        {
+          "tripId": "M3",
+          "boardStop": "MWC",
+          "alightStop": "MWB",
+          "dep": 36050,
+          "arr": 36700
+        },
+        {
+          "tripId": "M4",
+          "boardStop": "MWB",
+          "alightStop": "MWD",
+          "dep": 36700,
+          "arr": 37000
+        }
       ]
     },
     {
@@ -238,8 +433,20 @@
       "expectedArrivalSec": 40500,
       "expectedTransfers": 1,
       "expectedLegs": [
-        { "tripId": "W2", "boardStop": "WWA", "alightStop": "WWC", "dep": 36500, "arr": 37000 },
-        { "tripId": "W3", "boardStop": "WWC", "alightStop": "WWD", "dep": 40000, "arr": 40500 }
+        {
+          "tripId": "W2",
+          "boardStop": "WWA",
+          "alightStop": "WWC",
+          "dep": 36500,
+          "arr": 37000
+        },
+        {
+          "tripId": "W3",
+          "boardStop": "WWC",
+          "alightStop": "WWD",
+          "dep": 40000,
+          "arr": 40500
+        }
       ]
     },
     {
@@ -267,8 +474,92 @@
       "expectedArrivalSec": 36500,
       "expectedTransfers": 0,
       "expectedLegs": [
-        { "tripId": "S2", "boardStop": "ALA", "alightStop": "ALD", "dep": 36000, "arr": 36500 }
+        {
+          "tripId": "S2",
+          "boardStop": "ALA",
+          "alightStop": "ALD",
+          "dep": 36000,
+          "arr": 36500
+        }
       ]
+    },
+    {
+      "name": "random-seed20261218-0",
+      "origin": "R4",
+      "destination": "R3",
+      "departureSec": 36194,
+      "maxRides": 3,
+      "windowSec": 86400,
+      "maxWaitSec": 120,
+      "transferBufferSec": 120,
+      "expectedArrivalSec": null,
+      "expectedTransfers": 0,
+      "expectedLegs": []
+    },
+    {
+      "name": "random-seed20261218-1",
+      "origin": "R5",
+      "destination": "R0",
+      "departureSec": 36569,
+      "maxRides": 5,
+      "windowSec": 86400,
+      "maxWaitSec": 600,
+      "transferBufferSec": 60,
+      "expectedArrivalSec": null,
+      "expectedTransfers": 0,
+      "expectedLegs": []
+    },
+    {
+      "name": "random-seed20261218-2",
+      "origin": "R2",
+      "destination": "R0",
+      "departureSec": 35959,
+      "maxRides": 4,
+      "windowSec": 86400,
+      "maxWaitSec": 120,
+      "transferBufferSec": 300,
+      "expectedArrivalSec": null,
+      "expectedTransfers": 0,
+      "expectedLegs": []
+    },
+    {
+      "name": "random-seed20261218-3",
+      "origin": "R4",
+      "destination": "R0",
+      "departureSec": 36602,
+      "maxRides": 4,
+      "windowSec": 86400,
+      "maxWaitSec": 120,
+      "transferBufferSec": 60,
+      "expectedArrivalSec": null,
+      "expectedTransfers": 0,
+      "expectedLegs": []
+    },
+    {
+      "name": "random-seed20261218-4",
+      "origin": "R1",
+      "destination": "R2",
+      "departureSec": 35901,
+      "maxRides": 5,
+      "windowSec": 86400,
+      "maxWaitSec": 600,
+      "transferBufferSec": 60,
+      "expectedArrivalSec": null,
+      "expectedTransfers": 0,
+      "expectedLegs": []
+    },
+    {
+      "name": "random-seed20261218-5",
+      "origin": "R4",
+      "destination": "R0",
+      "departureSec": 36519,
+      "maxRides": 4,
+      "windowSec": 86400,
+      "maxWaitSec": 300,
+      "transferBufferSec": 120,
+      "expectedArrivalSec": null,
+      "expectedTransfers": 0,
+      "expectedLegs": []
     }
   ]
 }

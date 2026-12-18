@@ -9,6 +9,26 @@ interface LiveVehicle {
   reportedAt: number; ageMs: number; freshness: string;
 }
 
+const FRESHNESS: Record<string, { label: string; hint: string }> = {
+  current: { label: "Atual", hint: "Posição recente do feed oficial." },
+  delayed: { label: "Atrasada", hint: "A medição tem atraso; pode não refletir o instante atual." },
+  stale: { label: "Antiga", hint: "Última posição conhecida — não é uma posição ao vivo." },
+  unavailable: { label: "Indisponível", hint: "Sem posição válida no momento; exibindo a última conhecida, se houver." },
+};
+
+function freshnessInfo(state: string) {
+  return FRESHNESS[state] ?? { label: state, hint: "Estado de atualização não reconhecido." };
+}
+
+function formatAge(ms: number): string {
+  const s = Math.max(0, Math.round(ms / 1000));
+  if (s < 90) return `${s} s`;
+  const min = Math.round(s / 60);
+  if (min < 90) return `${min} min`;
+  const h = Math.floor(min / 60), rest = min % 60;
+  return `${h} h ${String(rest).padStart(2, "0")} min`;
+}
+
 export default function MapPage() {
   const ref = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -54,6 +74,8 @@ export default function MapPage() {
     }
   }, [vehicles, lineFilter]);
 
+  const selectedFreshness = selected ? freshnessInfo(selected.freshness) : null;
+
   return (
     <div className="card">
       <h2>Mapa — Belo Horizonte</h2>
@@ -66,11 +88,17 @@ export default function MapPage() {
       {selected && (
         <div className="card" style={{ marginTop: "1rem" }} role="region" aria-label="Detalhes do veículo">
           <h3>Veículo {selected.id}</h3>
+          {selectedFreshness && (
+            <p>
+              <strong>Estado:</strong> {selectedFreshness.label} · <strong>Idade:</strong> {formatAge(selected.ageMs)}
+              {selected.freshness !== "current" && <span className="muted"> ({selectedFreshness.hint})</span>}
+            </p>
+          )}
           <p><strong>Linha:</strong> {selected.line ?? "não identificada"} {selected.lineName ? `— ${selected.lineName}` : ""} {selected.lineCode ? <span className="muted">(código NL {selected.lineCode})</span> : null}</p>
           <p><strong>Posição:</strong> {selected.lat.toFixed(6)}, {selected.lon.toFixed(6)}</p>
           <p><strong>Direção:</strong> {selected.bearing != null ? `${Math.round(selected.bearing)}°` : "não disponível"} · <strong>Velocidade:</strong> {selected.speedKmh != null ? `${selected.speedKmh} km/h` : "não disponível"}</p>
-          <p><strong>Medição:</strong> {new Date(selected.reportedAt).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })} · <strong>Idade:</strong> {Math.round(selected.ageMs / 1000)} s · <strong>Estado:</strong> {selected.freshness}</p>
-          <p className="muted">Fonte: PBH/SUMOB (posição oficial). {selected.lineCode && selected.line ? <> <Link to={`/lines`}>ver linhas</Link></> : null}</p>
+          <p><strong>Medição:</strong> {new Date(selected.reportedAt).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })}</p>
+          <p className="muted">Fonte: PBH/SUMOB (posição oficial). {selected.freshness !== "current" ? "Esta é a última posição conhecida, não uma posição ao vivo." : ""} {selected.lineCode && selected.line ? <Link to={`/lines`}>ver linhas</Link> : null}</p>
           <button onClick={() => setSelected(null)}>Fechar</button>
         </div>
       )}
