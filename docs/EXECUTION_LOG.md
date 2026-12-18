@@ -50,3 +50,9 @@
 - `GtfsDatabase.swift`: `stop(id:)` e `schemaIsValid()` (checagem estrutural barata) e `StopRow: Identifiable`.
 - Estado do CI iOS: runs recentes bloqueados por capacidade de runner macOS ("not acquired by Runner of type hosted") após `aa1ff2e`; validação pendente quando houver runner. Android segue verde (build + instrumentado).
 - Próximo: XCTest/XCUITest do fluxo SwiftUI, teste do progresso de provisionamento e paridade de fixtures entre TS/Kotlin/Swift.
+
+## 2026-12-18 (rodada 7) — Documentação e site completos fiéis ao código
+- `docs/ARCHITECTURE.md` reescrito por completo: monorepo, núcleo compartilhado, dados oficiais, esquema SQLite, plataformas (Web, Desktop, Android, iOS), contratos, segurança, provisionamento/offline, testes, CI e limitações conhecidas.
+- Site (Astro): páginas de Documentação e Funcionalidades ampliadas com o funcionamento real do software, dados oficiais, planejamento, tempo real, plataformas, privacidade e offline.
+- Validação: `npm run build -w @bhbusao/site` concluído (13 páginas).
+- Pendências registradas: XCUITest iOS, interação de controles no E2E Android, paridade integral das fixtures e validação iOS em runner macOS.

@@ -4,14 +4,50 @@ import Layout from "../layouts/Layout.astro";
 <Layout title="Documentação">
   <div class="card">
     <h1>Documentação</h1>
-    <p>Documentação completa no repositório: <a href="https://github.com/BH-Busao-Labs/BHbusao/tree/main/docs">docs/</a>.</p>
+    <p>
+      Documentação técnica completa no repositório:
+      <a href="https://github.com/BH-Busao-Labs/BHbusao/tree/main/docs">docs/</a>.
+    </p>
     <ul>
-      <li>Arquitetura</li>
-      <li>Fontes de dados</li>
-      <li>Build</li>
-      <li>Privacidade</li>
-      <li>Servidor local Android</li>
-      <li>Desempenho</li>
+      <li><a href="https://github.com/BH-Busao-Labs/BHbusao/blob/main/docs/ARCHITECTURE.md">Arquitetura</a> — monorepo, núcleo compartilhado, plataformas, provisionamento e segurança.</li>
+      <li><a href="https://github.com/BH-Busao-Labs/BHbusao/blob/main/docs/DATA_SOURCES.md">Fontes de dados</a> — GTFS, tempo real, conversão de linhas, licenças.</li>
+      <li><a href="https://github.com/BH-Busao-Labs/BHbusao/blob/main/docs/DATA_QUALITY.md">Qualidade dos dados</a> — validações, correspondências e evidências.</li>
+      <li><a href="https://github.com/BH-Busao-Labs/BHBusao/blob/main/docs/BUILD.md">Build</a> e <a href="https://github.com/BH-Busao-Labs/BHbusao/blob/main/README.md">README</a>.</li>
+      <li><a href="https://github.com/BH-Busao-Labs/BHbusao/blob/main/docs/ANDROID_SERVER.md">Servidor local Android</a> e <a href="https://github.com/BH-Busao-Labs/BHbusao/blob/main/docs/ANDROID_LOCAL_SERVER.md">API local</a>.</li>
+      <li><a href="https://github.com/BH-Busao-Labs/BHbusao/blob/main/docs/PRIVACY.md">Privacidade</a> e <a href="https://github.com/BH-Busao-Labs/BHbusao/blob/main/docs/PERFORMANCE_BUDGETS.md">Desempenho</a>.</li>
+      <li><a href="https://github.com/BH-Busao-Labs/BHbusao/blob/main/docs/PROJECT_STATUS.md">Estado do projeto</a>.</li>
     </ul>
+  </div>
+
+  <div class="card">
+    <h2>Como o software funciona</h2>
+    <p>
+      O BH Busão é local-first: os dados oficiais da PBH/SUMOB são processados no próprio
+      dispositivo e nenhum backend próprio é necessário. Na primeira execução, o GTFS oficial
+      é baixado, validado (ZIP + SHA-256) e importado para um SQLite local com as conexões e
+      partidas materializadas. Depois disso, linhas, paradas, horários, próximas partidas e
+      planejamento de viagens funcionam offline.
+    </p>
+    <p>
+      O planejamento usa algoritmos temporais sobre conexões reais do GTFS (Dijkstra/A* com
+      estados não dominados por parada e quantidade de viagens), respeitando calendários,
+      exceções, espera máxima, buffer de transbordo e horários após a meia-noite. As
+      implementações em TypeScript, Kotlin e Swift são comparadas pelas mesmas fixtures.
+    </p>
+    <p>
+      No Android, um servidor HTTP embutido em <code>127.0.0.1</code> (com token, escopos e
+      validação de Host/Origin) serve a interface compartilhada e a API local para a WebView.
+      No iOS, a interface SwiftUI acessa o SQLite nativo diretamente.
+    </p>
+  </div>
+
+  <div class="card">
+    <h2>Dados oficiais</h2>
+    <ul>
+      <li>GTFS estático da PBH (dados.pbh.gov.br) — linhas, variantes, paradas, calendários e horários.</li>
+      <li>Conversão de linhas <code>bhtrans_bdlinha.csv</code> para o código interno <code>NL</code>.</li>
+      <li>Feed de tempo real PBH (JSON/CSV/LOG) para posições de veículos, com idade e estado claramente exibidos.</li>
+    </ul>
+    <p>Licença dos dados: CC-BY (PBH). Veja <a href="/sources">Fontes</a>.</p>
   </div>
 </Layout>

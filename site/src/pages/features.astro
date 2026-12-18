@@ -4,18 +4,50 @@ import Layout from "../layouts/Layout.astro";
 <Layout title="Funcionalidades">
   <div class="card">
     <h1>Funcionalidades</h1>
+
+    <h2>Dados e catálogo</h2>
     <ul>
-      <li>Rastreamento de ônibus em tempo real (adaptadores implementados; validação do feed oficial pendente)</li>
-      <li>Painéis de linhas e paradas</li>
-      <li>Horários e itinerários</li>
-      <li>Mapas interativos</li>
-      <li>Planejamento de viagens</li>
-      <li>Acompanhamento de trajetos</li>
-      <li>Terminais e integrações</li>
-      <li>Alertas e notificações</li>
-      <li>Funcionamento offline</li>
-      <li>Assistente inteligente local</li>
-      <li>Privacidade e armazenamento local</li>
+      <li>GTFS estático oficial da PBH: linhas, variantes, sentidos, paradas, calendários e horários.</li>
+      <li>Conversão de linhas pelo crosswalk oficial <code>bhtrans_bdlinha</code>.</li>
+      <li>Horários acima de 24h (serviço após a meia-noite) e exceções de calendário.</li>
+      <li>Base SQLite local com conexões e partidas materializadas e indexadas.</li>
+    </ul>
+
+    <h2>Planejamento de viagens</h2>
+    <ul>
+      <li>Viagens diretas e com múltiplos transbordos.</li>
+      <li>Estados não dominados por parada e quantidade de viagens (chegadas posteriores que ainda alcançam outras partidas são preservadas).</li>
+      <li>Espera máxima configurável, buffer apenas na troca de veículo e janela de planejamento.</li>
+      <li>Pernas com linha, sentido, paradas de embarque/desembarque e horários.</li>
+      <li>Equivalência entre TypeScript, Kotlin e Swift pelas mesmas fixtures.</li>
+    </ul>
+
+    <h2>Próximas partidas</h2>
+    <ul>
+      <li>Partidas programadas por parada, data e hora, com as mesmas regras de calendário do planejador.</li>
+      <li>Indicação explícita de que são horários programados, não posições em tempo real.</li>
+    </ul>
+
+    <h2>Tempo real</h2>
+    <ul>
+      <li>Parsers do feed oficial PBH em JSON, CSV e LOG.</li>
+      <li>Identificação do veículo e da linha pelo <code>NL</code>, com idade da posição e estado (atual, atrasado, antigo, indisponível).</li>
+      <li>Última posição conhecida preservada, nunca apresentada como ao vivo.</li>
+    </ul>
+
+    <h2>Plataformas</h2>
+    <ul>
+      <li><strong>Web/PWA</strong>: catálogo, planejamento, partidas, mapa, veículos, favoritos e histórico.</li>
+      <li><strong>Desktop (Electron)</strong>: serviço local embutido servindo a interface.</li>
+      <li><strong>Android</strong>: provisionamento automático, WebView com API local autenticada, SQLite e planejador Kotlin.</li>
+      <li><strong>iOS</strong>: SwiftUI com SQLite nativo, provisionamento GTFS, planejamento, partidas e MapKit.</li>
+    </ul>
+
+    <h2>Privacidade e funcionamento offline</h2>
+    <ul>
+      <li>Sem backend próprio, sem Firebase/Supabase/VPS e sem coleta de dados pessoais.</li>
+      <li>Serviços locais restritos a <code>127.0.0.1</code>, com token e escopos.</li>
+      <li>Funcionamento offline depois da primeira sincronização dos dados oficiais.</li>
     </ul>
   </div>
 </Layout>

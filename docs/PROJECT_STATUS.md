@@ -42,3 +42,9 @@ Atualizado em 2026-12-17.
 - PARCIALMENTE IMPLEMENTADO: código existe, mas falta validação ou cobertura.
 - NÃO TESTADO: sem evidência de execução.
 - BLOQUEADO POR DEPENDÊNCIA EXTERNA: depende de credenciais/acesso do proprietário.
+
+## 2026-12-18 — Estado da integração
+- Android: motor, SQLite, provisionamento com progresso, API local e E2E da WebView validados em CI.
+- iOS: `PlanCore` multi-rótulo, `GtfsDatabase`, `GtfsProvisioner`, `AppStore` com portão de dados/progresso, telas Viagens e Paradas; XCTest do provider/planejador aprovado no último run iOS com runner disponível. Integração SwiftUI pendente de validação em runner macOS e XCUITest.
+- Paridade TS/Kotlin/Swift: correção multi-rótulo aplicada nas três; casos `maxWait` cobertos em TS e Kotlin; ampliação das fixtures compartilhadas pendente.
+- Documentação: `docs/ARCHITECTURE.md` e site atualizados nesta data.
