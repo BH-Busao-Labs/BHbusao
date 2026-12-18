@@ -68,3 +68,10 @@
 - `docs/TESTING.md` criado: matriz de suítes por plataforma, cobertura de cada arquivo de teste, CI e convenções.
 - Site: `docs.astro` com novos links e cartões de provisionamento (pipeline completo) e segurança/privacidade; `features.astro` detalhando planejamento (continuidade, pais, fusão, 24h, inalcançável) e tempo real (`current`/`delayed`/`stale`/`unavailable`, crosswalk `NL`, última posição conhecida).
 - Validação: build Astro do site; docs referenciados existem no repositório.
+
+## 2026-12-18 (rodada 10) — Integração final validada em CI
+- Paridade: fixtures compartilhadas agora comparam pernas completas (embarque/desembarque/horários), transbordos e chegada nas três implementações; Kotlin passou a ler o mesmo JSON (org.json em testes). `scripts/generate-planner-random-cases.mjs` gera casos com seed reproduzível a partir de referência exaustiva independente. Commits `f15b278`, `963e2ef`.
+- Android: `WebViewEndToEndTest` navega na UI real (Viagens, origem/destino, data/hora, Planejar), valida pernas/transbordo, abre a parada, consulta partidas e relança a activity. Correção da WebView antiga: build Web em `es2017`. Verde em `99cbae4` (run 50331350262) e `f298dc1` (run 50353900074).
+- iOS: XCUITest de ponta a ponta com fixture GTFS empacotada; corrigidos diretório de provisionamento, `sqlite3_reset` no reuso de statements e mensagens de erro SQLite. Verde em `f298dc1` (run 50353900085, 92s de UI test).
+- Painel de veículo (Web/WebView Android): estado traduzido, idade formatada e aviso de última posição conhecida.
+- Web/Electron/geometry/validação visual dos mapas: pendências registradas em `docs/PROJECT_STATUS.md`.
