@@ -1,5 +1,5 @@
 {
-  "description": "Shared planner fixture (synthetic, NOT official PBH data). Used to verify equivalence across TypeScript, Kotlin and Swift implementations.",
+  "description": "Shared planner fixture (synthetic, NOT official PBH data). Used to verify equivalence across TypeScript, Kotlin and Swift implementations. Expected legs are the full journey legs (tripId, boardStop, alightStop, dep, arr); consecutive connections of the same trip are merged by the planner.",
   "connections": [
     {
       "tripId": "T1",
@@ -42,6 +42,83 @@
       "toStop": "D",
       "dep": 87000,
       "arr": 87600
+    },
+    {
+      "tripId": "M1",
+      "fromStop": "MWA",
+      "toStop": "MWC",
+      "dep": 36000,
+      "arr": 36010
+    },
+    {
+      "tripId": "M2",
+      "fromStop": "MWC",
+      "toStop": "MWB",
+      "dep": 36020,
+      "arr": 36080
+    },
+    {
+      "tripId": "M3",
+      "fromStop": "MWC",
+      "toStop": "MWB",
+      "dep": 36050,
+      "arr": 36700
+    },
+    {
+      "tripId": "M4",
+      "fromStop": "MWB",
+      "toStop": "MWD",
+      "dep": 36700,
+      "arr": 37000
+    },
+    {
+      "tripId": "W1",
+      "fromStop": "WWA",
+      "toStop": "WWC",
+      "dep": 36000,
+      "arr": 36300
+    },
+    {
+      "tripId": "W2",
+      "fromStop": "WWA",
+      "toStop": "WWC",
+      "dep": 36500,
+      "arr": 37000
+    },
+    {
+      "tripId": "W3",
+      "fromStop": "WWC",
+      "toStop": "WWD",
+      "dep": 40000,
+      "arr": 40500
+    },
+    {
+      "tripId": "DISC",
+      "fromStop": "DSA",
+      "toStop": "DSB",
+      "dep": 38000,
+      "arr": 38200
+    },
+    {
+      "tripId": "DISC",
+      "fromStop": "DSC",
+      "toStop": "DSD",
+      "dep": 38300,
+      "arr": 38500
+    },
+    {
+      "tripId": "S1",
+      "fromStop": "ALA",
+      "toStop": "ALD",
+      "dep": 35900,
+      "arr": 37000
+    },
+    {
+      "tripId": "S2",
+      "fromStop": "ALA",
+      "toStop": "ALD",
+      "dep": 36000,
+      "arr": 36500
     }
   ],
   "cases": [
@@ -55,9 +132,10 @@
       "maxWaitSec": 86400,
       "transferBufferSec": 0,
       "expectedArrivalSec": 37200,
+      "expectedTransfers": 1,
       "expectedLegs": [
-        "T1",
-        "T3"
+        { "tripId": "T1", "boardStop": "A", "alightStop": "B", "dep": 36000, "arr": 36300 },
+        { "tripId": "T3", "boardStop": "B", "alightStop": "D", "dep": 36600, "arr": 37200 }
       ]
     },
     {
@@ -70,6 +148,7 @@
       "maxWaitSec": 86400,
       "transferBufferSec": 0,
       "expectedArrivalSec": null,
+      "expectedTransfers": 0,
       "expectedLegs": []
     },
     {
@@ -82,12 +161,13 @@
       "maxWaitSec": 86400,
       "transferBufferSec": 400,
       "expectedArrivalSec": 37400,
+      "expectedTransfers": 0,
       "expectedLegs": [
-        "T2"
+        { "tripId": "T2", "boardStop": "A", "alightStop": "D", "dep": 36100, "arr": 37400 }
       ]
     },
     {
-      "name": "after-midnight",
+      "name": "after-midnight-times-over-24h",
       "origin": "C",
       "destination": "D",
       "departureSec": 86000,
@@ -96,8 +176,9 @@
       "maxWaitSec": 86400,
       "transferBufferSec": 0,
       "expectedArrivalSec": 87600,
+      "expectedTransfers": 0,
       "expectedLegs": [
-        "T4"
+        { "tripId": "T4", "boardStop": "C", "alightStop": "D", "dep": 87000, "arr": 87600 }
       ]
     },
     {
@@ -110,7 +191,84 @@
       "maxWaitSec": 86400,
       "transferBufferSec": 0,
       "expectedArrivalSec": null,
+      "expectedTransfers": 0,
       "expectedLegs": []
+    },
+    {
+      "name": "multi-stop-trip-merged-leg",
+      "origin": "A",
+      "destination": "C",
+      "departureSec": 35900,
+      "maxRides": 4,
+      "windowSec": 86400,
+      "maxWaitSec": 86400,
+      "transferBufferSec": 0,
+      "expectedArrivalSec": 36900,
+      "expectedTransfers": 0,
+      "expectedLegs": [
+        { "tripId": "T1", "boardStop": "A", "alightStop": "C", "dep": 36000, "arr": 36900 }
+      ]
+    },
+    {
+      "name": "maxwait-later-label-not-dominated",
+      "origin": "MWA",
+      "destination": "MWD",
+      "departureSec": 36000,
+      "maxRides": 4,
+      "windowSec": 86400,
+      "maxWaitSec": 60,
+      "transferBufferSec": 0,
+      "expectedArrivalSec": 37000,
+      "expectedTransfers": 2,
+      "expectedLegs": [
+        { "tripId": "M1", "boardStop": "MWA", "alightStop": "MWC", "dep": 36000, "arr": 36010 },
+        { "tripId": "M3", "boardStop": "MWC", "alightStop": "MWB", "dep": 36050, "arr": 36700 },
+        { "tripId": "M4", "boardStop": "MWB", "alightStop": "MWD", "dep": 36700, "arr": 37000 }
+      ]
+    },
+    {
+      "name": "maxwait-window-not-dominated",
+      "origin": "WWA",
+      "destination": "WWD",
+      "departureSec": 36000,
+      "maxRides": 4,
+      "windowSec": 86400,
+      "maxWaitSec": 3600,
+      "transferBufferSec": 0,
+      "expectedArrivalSec": 40500,
+      "expectedTransfers": 1,
+      "expectedLegs": [
+        { "tripId": "W2", "boardStop": "WWA", "alightStop": "WWC", "dep": 36500, "arr": 37000 },
+        { "tripId": "W3", "boardStop": "WWC", "alightStop": "WWD", "dep": 40000, "arr": 40500 }
+      ]
+    },
+    {
+      "name": "discontinuous-trip-sequence",
+      "origin": "DSA",
+      "destination": "DSD",
+      "departureSec": 37900,
+      "maxRides": 4,
+      "windowSec": 86400,
+      "maxWaitSec": 86400,
+      "transferBufferSec": 0,
+      "expectedArrivalSec": null,
+      "expectedTransfers": 0,
+      "expectedLegs": []
+    },
+    {
+      "name": "later-departure-earlier-arrival",
+      "origin": "ALA",
+      "destination": "ALD",
+      "departureSec": 35800,
+      "maxRides": 4,
+      "windowSec": 86400,
+      "maxWaitSec": 86400,
+      "transferBufferSec": 0,
+      "expectedArrivalSec": 36500,
+      "expectedTransfers": 0,
+      "expectedLegs": [
+        { "tripId": "S2", "boardStop": "ALA", "alightStop": "ALD", "dep": 36000, "arr": 36500 }
+      ]
     }
   ]
 }

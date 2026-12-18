@@ -1,51 +1,56 @@
 package com.bhbusao.app.planner
 
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
+import java.io.File
 
-/** Same synthetic cases as tests/fixtures/planner-fixtures.json (shared across TS/Kotlin/Swift). */
+/** Shared planner fixture (tests/fixtures/planner-fixtures.json), the same one used by TypeScript and Swift. */
 class PlannerTest {
-    private val connections = listOf(
-        Connection("T1", "A", "B", 36000, 36300),
-        Connection("T1", "B", "C", 36420, 36900),
-        Connection("T2", "A", "X", 36100, 36800),
-        Connection("T2", "X", "D", 36900, 37400),
-        Connection("T3", "B", "D", 36600, 37200),
-        Connection("T4", "C", "D", 87000, 87600),
-    )
-
-    private fun plan(origin: String, dest: String, dep: Int, buffer: Int = 0): PlannedJourney? =
-        Planner.planJourney(
-            InMemoryPlannerProvider(connections),
-            PlanOptions(origin, dest, dep, maxRides = 4, windowSec = 86400, maxWaitSec = 86400, transferBufferSec = buffer),
-        )
-
-    @Test fun directAndTransfer() {
-        val j = plan("A", "D", 35900)!!
-        assertEquals(37200, j.arrivalSec)
-        assertEquals(listOf("T1", "T3"), j.legs.map { it.tripId })
-        assertEquals(1, j.transfers)
+    private val root: JSONObject = JSONObject(fixtureFile().readText())
+    private val connections: List<Connection> = root.getJSONArray("connections").let { arr ->
+        (0 until arr.length()).map { i ->
+            val o = arr.getJSONObject(i)
+            Connection(o.getString("tripId"), o.getString("fromStop"), o.getString("toStop"), o.getInt("dep"), o.getInt("arr"))
+        }
     }
 
-    @Test fun lateDepartureHasNoService() {
-        assertNull(plan("A", "D", 36500))
+    @Test fun sharedFixtureEquivalenceWithTypeScriptAndSwift() {
+        val cases = root.getJSONArray("cases")
+        for (i in 0 until cases.length()) {
+            val c = cases.getJSONObject(i)
+            val name = c.getString("name")
+            val journey = Planner.planJourney(
+                InMemoryPlannerProvider(connections),
+                PlanOptions(
+                    origin = c.getString("origin"),
+                    destination = c.getString("destination"),
+                    departureSec = c.getInt("departureSec"),
+                    maxRides = c.getInt("maxRides"),
+                    windowSec = c.getInt("windowSec"),
+                    maxWaitSec = c.getInt("maxWaitSec"),
+                    transferBufferSec = c.getInt("transferBufferSec"),
+                ),
+            )
+            val expectedArrival: Int? = if (c.isNull("expectedArrivalSec")) null else c.getInt("expectedArrivalSec")
+            val expectedLegs = c.getJSONArray("expectedLegs").let { arr ->
+                (0 until arr.length()).map { k ->
+                    val o = arr.getJSONObject(k)
+                    PlannedLeg(o.getString("tripId"), o.getString("boardStop"), o.getString("alightStop"), o.getInt("dep"), o.getInt("arr"))
+                }
+            }
+            assertEquals("arrival for $name", expectedArrival, journey?.arrivalSec)
+            assertEquals("legs for $name", expectedLegs, journey?.legs ?: emptyList<PlannedLeg>())
+            assertEquals("transfers for $name", c.getInt("expectedTransfers"), journey?.transfers ?: 0)
+        }
     }
 
-    @Test fun transferBufferSelectsSingleTrip() {
-        val j = plan("A", "D", 35900, 400)!!
-        assertEquals(37400, j.arrivalSec)
-        assertEquals(listOf("T2"), j.legs.map { it.tripId })
-    }
-
-    @Test fun afterMidnightTimesOver24h() {
-        val j = plan("C", "D", 86000)!!
-        assertEquals(87600, j.arrivalSec)
-        assertEquals(listOf("T4"), j.legs.map { it.tripId })
-    }
-
-    @Test fun unreachableDestinationReturnsNull() {
-        assertNull(plan("A", "Z", 35900))
+    private fun fixtureFile(): File {
+        var dir = File("").absoluteFile
+        while (!File(dir, "tests/fixtures/planner-fixtures.json").exists()) {
+            dir = dir.parentFile ?: error("planner fixture not found")
+        }
+        return File(dir, "tests/fixtures/planner-fixtures.json")
     }
 }
 

@@ -10,7 +10,8 @@ final class PlannerFixtureTests: XCTestCase {
             let origin: String, destination: String
             let departureSec: Int, maxRides: Int, windowSec: Int, maxWaitSec: Int, transferBufferSec: Int
             let expectedArrivalSec: Int?
-            let expectedLegs: [String]
+            let expectedTransfers: Int
+            let expectedLegs: [PlannedLeg]
         }
     }
 
@@ -29,7 +30,8 @@ final class PlannerFixtureTests: XCTestCase {
                 maxWaitSec: c.maxWaitSec, transferBufferSec: c.transferBufferSec
             )
             XCTAssertEqual(got?.arrivalSec, c.expectedArrivalSec, "arrival for \(c.name)")
-            XCTAssertEqual(got?.legs.map { $0.tripId } ?? [], c.expectedLegs, "legs for \(c.name)")
+            XCTAssertEqual(got?.legs ?? [], c.expectedLegs, "legs for \(c.name)")
+            XCTAssertEqual(got?.transfers ?? 0, c.expectedTransfers, "transfers for \(c.name)")
         }
     }
 

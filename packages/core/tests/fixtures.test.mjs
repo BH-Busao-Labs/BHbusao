@@ -15,6 +15,7 @@ for (const c of fx.cases) {
     maxRides: c.maxRides, windowSec: c.windowSec, maxWaitSec: c.maxWaitSec, transferBufferSec: c.transferBufferSec,
   });
   assert.equal(got?.arrivalSec ?? null, c.expectedArrivalSec, `arrival for ${c.name}`);
-  assert.deepEqual(got?.legs.map((l) => l.tripId) ?? [], c.expectedLegs, `legs for ${c.name}`);
+  assert.deepEqual(got?.legs ?? [], c.expectedLegs, `legs for ${c.name}`);
+  assert.equal(got?.transfers ?? 0, c.expectedTransfers, `transfers for ${c.name}`);
 }
 console.log("shared fixture tests passed");
