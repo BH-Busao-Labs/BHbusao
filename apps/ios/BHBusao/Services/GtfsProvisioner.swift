@@ -39,12 +39,16 @@ final class GtfsProvisioner {
         return try? JSONDecoder().decode(Meta.self, from: data)
     }
 
-    func provision(sourceZip: URL? = nil, progress: @escaping (Int, String) -> Void = { _, _ in }) async throws {
+    func provision(sourceZip: URL? = nil, sourceZipData: Data? = nil, progress: @escaping (Int, String) -> Void = { _, _ in }) async throws {
         func report(_ p: Int, _ m: String) { progress(p, m) }
         try recover()
-        report(0, sourceZip == nil ? "downloading" : "reading_archive")
+        report(0, sourceZipData != nil || sourceZip != nil ? "reading_archive" : "downloading")
         let sha: String
-        if let sourceZip {
+        if let sourceZipData {
+            try? FileManager.default.removeItem(at: zipURL)
+            try sourceZipData.write(to: zipURL, options: .atomic)
+            sha = try Self.sha256(of: zipURL)
+        } else if let sourceZip {
             try? FileManager.default.removeItem(at: zipURL)
             try FileManager.default.copyItem(at: sourceZip, to: zipURL)
             sha = try Self.sha256(of: zipURL)
