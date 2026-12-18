@@ -165,8 +165,7 @@ class WebViewEndToEndTest {
     }
 
     private fun planThroughUi(scenario: ActivityScenario<MainActivity>, from: CatStop, to: CatStop) {
-        evalJs(scenario, "location.hash = '#/trip';")
-        waitForJs(scenario, 15_000, "document.getElementById('origin') !== null") { it == "true" }
+        openTripPage(scenario)
         assertEquals("ok", setReactInput(scenario, "document.getElementById('origin')", from.name))
         waitForButton(scenario, from.name)
         assertEquals("ok", clickButton(scenario, from.name))
@@ -176,6 +175,19 @@ class WebViewEndToEndTest {
         setAriaInput(scenario, "Data (AAAAMMDD)", "20260105")
         setAriaInput(scenario, "Horário (HH:MM)", "09:30")
         assertEquals("ok", clickButton(scenario, "Planejar"))
+    }
+
+    /// Navigates through the rendered navigation link (not by mutating the URL directly).
+    private fun openTripPage(scenario: ActivityScenario<MainActivity>) {
+        val nav = "document.querySelector('a[href=\"#/trip\"]')"
+        waitForJs(scenario, 20_000, "$nav !== null") { it == "true" }
+        assertEquals("ok", evalJsValue(scenario, "(function () { var a = $nav; if (!a) return 'missing'; a.click(); return 'ok'; })();"))
+        try {
+            waitForJs(scenario, 20_000, "document.getElementById('origin') !== null") { it == "true" }
+        } catch (e: AssertionError) {
+            val body = evalJs(scenario, "document.body.innerText") ?: ""
+            throw AssertionError("${e.message}; body=$body", e)
+        }
     }
 
     private fun waitForWebUi(scenario: ActivityScenario<MainActivity>) {
