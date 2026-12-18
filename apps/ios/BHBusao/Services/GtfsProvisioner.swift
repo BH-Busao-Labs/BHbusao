@@ -570,6 +570,8 @@ private final class SQLiteWriter {
 
     func step(_ s: OpaquePointer) throws {
         guard sqlite3_step(s) == SQLITE_DONE else { throw err("step") }
+        // The same prepared statement is reused for every CSV row.
+        sqlite3_reset(s)
     }
 
     func bindText(_ s: OpaquePointer, _ i: Int32, _ v: String?) {
