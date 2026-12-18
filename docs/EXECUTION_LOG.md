@@ -56,3 +56,9 @@
 - Site (Astro): páginas de Documentação e Funcionalidades ampliadas com o funcionamento real do software, dados oficiais, planejamento, tempo real, plataformas, privacidade e offline.
 - Validação: `npm run build -w @bhbusao/site` concluído (13 páginas).
 - Pendências registradas: XCUITest iOS, interação de controles no E2E Android, paridade integral das fixtures e validação iOS em runner macOS.
+
+## 2026-12-18 (rodada 8) — Referência de módulos, README e site
+- `docs/MODULES.md` criado: referência arquivo a arquivo de `packages/core`, `tests/fixtures`, `scripts`, `apps/web`, `apps/desktop`, `apps/android`, `apps/ios`, `site`, `docs` e workflows, fiel ao código atual.
+- `README.md` atualizado (arquitetura, documentação, comandos por workspace, Android/iOS, fontes, limitações).
+- Site: `docs.astro` com link para a referência de módulos e correção de URLs; `about.astro` ampliada com a arquitetura em resumo.
+- Validação: `npm run build -w @bhbusao/site` concluído (13 páginas).

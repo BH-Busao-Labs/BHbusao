@@ -4,7 +4,45 @@ import Layout from "../layouts/Layout.astro";
 <Layout title="Sobre">
   <div class="card">
     <h1>Sobre o BH Busão</h1>
-    <p>Projeto independente e open source (MIT) dedicado ao transporte público de Belo Horizonte/MG. Arquitetura local-first, sem backend próprio hospedado.</p>
+    <p>
+      Projeto independente e open source (MIT) dedicado ao transporte público de Belo
+      Horizonte/MG. Arquitetura local-first: os dados oficiais são processados no próprio
+      dispositivo, sem backend próprio hospedado, sem coleta de dados pessoais e com
+      funcionamento offline após a primeira sincronização.
+    </p>
     <p>Escopo geográfico exclusivo: Belo Horizonte — Minas Gerais, Brasil.</p>
+  </div>
+
+  <div class="card">
+    <h2>Arquitetura em resumo</h2>
+    <ul>
+      <li>
+        <strong>Núcleo compartilhado (TypeScript)</strong>: domínio, parsers PBH (JSON/CSV/LOG),
+        GTFS, conversão de linhas, calendários e planejamento temporal (A*/CSA) com regras de
+        espera máxima, buffer de transbordo e horários acima de 24h.
+      </li>
+      <li>
+        <strong>Web/PWA</strong>: React + Leaflet, catálogo local, planejamento, próximas
+        partidas, mapa de veículos, favoritos e histórico.
+      </li>
+      <li>
+        <strong>Desktop (Electron)</strong>: serviço local embutido servindo a mesma interface.
+      </li>
+      <li>
+        <strong>Android (Kotlin)</strong>: provisionamento GTFS automático, SQLite com consultas
+        indexadas, planejador Kotlin e servidor local restrito a <code>127.0.0.1</code> com
+        token bearer e validação de origem, usado pela WebView.
+      </li>
+      <li>
+        <strong>iOS (SwiftUI)</strong>: SQLite3 nativo, provisionamento GTFS próprio,
+        <code>PlanCore</code> com a mesma semântica de planejamento e MapKit.
+      </li>
+    </ul>
+    <p>
+      O planejamento nas três implementações (TypeScript, Kotlin e Swift) é verificado pelas
+      mesmas fixtures compartilhadas. O provisionamento baixa o GTFS oficial, valida SHA-256 e
+      ZIP, importa de forma transacional, executa <code>integrity_check</code> e troca a base
+      atomicamente preservando a última versão válida.
+    </p>
   </div>
 </Layout>
