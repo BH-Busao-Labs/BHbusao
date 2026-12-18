@@ -96,7 +96,7 @@ class MainActivity : AppCompatActivity() {
         setContentView(root)
 
         webView.addJavascriptInterface(TransportBridge(), "BHBusao")
-        if (BuildConfig.DEBUG) {
+        if ((applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
             webView.webChromeClient = object : WebChromeClient() {
                 override fun onConsoleMessage(consoleMessage: ConsoleMessage): Boolean {
                     Log.d("BHBusaoWeb", "${consoleMessage.message()} (${consoleMessage.sourceId()}:${consoleMessage.lineNumber()})")
