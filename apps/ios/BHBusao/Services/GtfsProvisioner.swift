@@ -395,10 +395,18 @@ final class GtfsProvisioner {
 
 // MARK: - Minimal ZIP reader (no third-party dependency)
 
-enum ZipError: Error {
+enum ZipError: LocalizedError {
     case invalidArchive
     case missing(String)
     case unsupported(String)
+
+    var errorDescription: String? {
+        switch self {
+        case .invalidArchive: return "Arquivo GTFS inválido"
+        case .missing(let name): return "Arquivo GTFS ausente: \(name)"
+        case .unsupported(let what): return "Formato GTFS não suportado: \(what)"
+        }
+    }
 }
 
 struct ZipEntry {

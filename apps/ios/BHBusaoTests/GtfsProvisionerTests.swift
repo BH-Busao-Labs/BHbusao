@@ -14,4 +14,17 @@ final class GtfsProvisionerTests: XCTestCase {
         XCTAssertNil(GtfsProvisioner.parseGtfsTime(nil))
         XCTAssertNil(GtfsProvisioner.parseGtfsTime("12:00"))
     }
+
+    func testZipReaderExtractsBundledGtfsFixture() throws {
+        let url = try XCTUnwrap(
+            Bundle(for: GtfsProvisionerTests.self).url(forResource: "ios-ui-test-gtfs", withExtension: "zip"),
+            "fixture missing in test bundle")
+        let zip = try ZipReader(url: url)
+        XCTAssertNotNil(zip.entries["stops.txt"])
+        let out = FileManager.default.temporaryDirectory.appendingPathComponent("zipreader-stops.txt")
+        defer { try? FileManager.default.removeItem(at: out) }
+        try zip.extract("stops.txt", to: out)
+        let text = try String(contentsOf: out, encoding: .utf8)
+        XCTAssertTrue(text.contains("S1,Origem"), text)
+    }
 }

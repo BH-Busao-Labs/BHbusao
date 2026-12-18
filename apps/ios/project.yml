@@ -29,6 +29,8 @@ targets:
       - path: BHBusaoTests
       - path: ../../tests/fixtures/planner-fixtures.json
         buildPhase: resources
+      - path: BHBusao/Resources/ios-ui-test-gtfs.zip
+        buildPhase: resources
     dependencies:
       - target: BHBusao
   BHBusaoUITests:
